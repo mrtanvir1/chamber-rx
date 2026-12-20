@@ -237,6 +237,10 @@
         else updateDoc('users/' + s.uid, { lastSeen: Date.now(), device: devName(), appVersion: String(cfg().appVersion || '1') }, tok).catch(() => { });
       } catch (e) {
         if (e instanceof NetErr) { this.offlineCheck(); return; }
+        if (e instanceof AuthErr && e.code === 'PERMISSION') {
+          this.showLocked('সার্ভারে আপনার রেজিস্ট্রেশন সংরক্ষণ করা যায়নি (অনুমতি নেই, কোড ' + (e.message === 'PERMISSION' ? '403' : e.message) + '). অ্যাডমিনকে জানান: Firebase এর Firestore Rules ঠিকভাবে Publish করা আছে কিনা দেখতে হবে।');
+          return;
+        }
         if (e instanceof AuthErr) { this.logoutLocal(); this.showAuth('লগইনের মেয়াদ শেষ বা অ্যাকাউন্টে সমস্যা — আবার লগইন করুন।'); return; }
         this.showLocked('যাচাই করতে সমস্যা হয়েছে: ' + e.message); return;
       }
