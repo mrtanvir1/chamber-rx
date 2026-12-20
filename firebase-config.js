@@ -7,7 +7,7 @@
 window.FB = {
   apiKey: "AIzaSyA8RzP4ytVLjYLBSEdqjoGteb_Qyhxe8GI",              // Firebase → Project settings → Web app → apiKey
   projectId: "chamber-rx",        // Firebase → Project settings → Project ID
-  adminUid: "PASTE_ADMIN_UID_LATER",         // আপনার (অ্যাডমিনের) UID — README ধাপ ৬
+  adminUid: "aH2pLOTEttbKRG1R6UHyzN3ldi92",         // আপনার (অ্যাডমিনের) UID — README ধাপ ৬
   appName: "চেম্বার প্রেসক্রিপশন",
   supportContact: "",                        // যেমন: ০১৭XXXXXXXX (হোয়াটসঅ্যাপ) — অনুমোদনের পর্দায় দেখাবে
   graceDays: 7,                              // অনুমোদিত ইউজার ইন্টারনেট ছাড়া কতদিন চালাতে পারবে
