@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // শুধু আপনি (সুপার অ্যাডমিন)। নিচের লেখাটা বদলে আপনার UID বসান (README ধাপ ৬)।
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'PASTE_ADMIN_UID_HERE';
+    }
+
+    match /users/{uid} {
+      // নিজের তথ্য নিজে পড়তে পারবে; অ্যাডমিন সবার পড়তে পারবে
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      // নতুন ইউজার শুধু নিজের নামে "pending" অবস্থায় রেকর্ড খুলতে পারবে
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.expiresAt == 0
+        && request.resource.data.keys().hasOnly(['email','name','phone','clinic','status','createdAt','lastSeen','expiresAt','note','device','appVersion']);
+
+      // ইউজার শুধু lastSeen/device/appVersion বদলাতে পারবে — status বা মেয়াদ নয়
+      allow update: if isAdmin()
+        || (request.auth != null && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen','device','appVersion']));
+
+      allow delete: if isAdmin();
+    }
+  }
+}
