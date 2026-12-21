@@ -22,15 +22,40 @@
     await SH.share({title:title||items[0].name,dialogTitle:'সেভ / শেয়ার করুন',files:uris});
   }
   async function blobFromUrl(u){var r=await fetch(u);return await r.blob()}
+  function mimeOf(name,blob){
+    if(blob&&blob.type)return blob.type;
+    return /\.pdf$/i.test(name)?'application/pdf':/\.jpe?g$/i.test(name)?'image/jpeg':/\.png$/i.test(name)?'image/png':/\.json$/i.test(name)?'application/json':/\.csv$/i.test(name)?'text/csv':'application/octet-stream';
+  }
+  /* সরাসরি ফোনের Download/ChamberRx ফোল্ডারে সেভ (নেটিভ প্লাগিন); না পারলে false */
+  async function saveDownload(name,blob){
+    if(!C.nativePromise)return false;
+    try{
+      var data=await b64FromBlob(blob);
+      var r=await C.nativePromise('ChamberNative','saveToDownloads',{name:safeName(name),mime:mimeOf(name,blob),data:data});
+      toast('ডাউনলোড হয়েছে: '+(r&&r.path||'Download/ChamberRx'));
+      return true;
+    }catch(e){return false}
+  }
+  /* সরাসরি Android প্রিন্ট ডায়ালগ (প্রিন্টার বাছাই); না পারলে false */
+  async function printNative(name,blob){
+    if(!C.nativePromise)return false;
+    try{
+      var data=await b64FromBlob(blob);
+      await C.nativePromise('ChamberNative','printPdf',{name:name,data:data});
+      return true;
+    }catch(e){return false}
+  }
 
-  /* ১) <a download href="blob:..."> ক্লিক */
+  /* ১) <a download href="blob:..."> ক্লিক → সরাসরি Download ফোল্ডারে সেভ */
   var origClick=HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click=function(){
     var a=this;
     if(a.hasAttribute('download')&&/^blob:/.test(a.href)){
       var name=a.getAttribute('download')||'file';
-      blobFromUrl(a.href).then(function(b){return shareBlobs([{name:name,blob:b}],name)})
-        .catch(function(e){if(e&&/cancel/i.test(String(e.message||e)))return;toast('সেভ/শেয়ার করা যায়নি')});
+      blobFromUrl(a.href).then(async function(b){
+        if(await saveDownload(name,b))return;
+        await shareBlobs([{name:name,blob:b}],name);
+      }).catch(function(e){if(e&&/cancel/i.test(String(e.message||e)))return;toast('সেভ করা যায়নি')});
       return;
     }
     return origClick.apply(a,arguments);
@@ -77,8 +102,32 @@
         var Wd=(mm===58?58:80)*2.8346,Hh=c.height*Wd/c.width;
         pages=[{w:Wd,h:Hh,ih:Hh,px:c.width,py:c.height,jpg:jpgBytes(c)}];
       }
-      var blob=buildPDF(pages);
-      await shareBlobs([{name:'Print_'+Date.now()+'.pdf',blob:blob}],'প্রিন্ট / সেভ');
+      var blob=buildPDF(pages),pn='Print_'+Date.now()+'.pdf';
+      if(await printNative(pn,blob))return;
+      await shareBlobs([{name:pn,blob:blob}],'প্রিন্ট / সেভ');
     }catch(e){if(e&&/cancel/i.test(String(e.message||e)))return;toast('প্রিন্ট PDF তৈরি করা যায়নি')}
   };
+
+  /* ৫) "ছবি হিসেবে সেভ করুন" বাটন → JPG ফাইল সরাসরি Download ফোল্ডারে */
+  document.addEventListener('click',async function(ev){
+    var t=ev.target&&ev.target.closest&&ev.target.closest('[data-act=pdfimg]');
+    if(!t)return;
+    var p=window._pdf;if(!p||!p.imgs||!p.imgs.length)return;
+    ev.stopPropagation();ev.preventDefault();
+    try{
+      var base=String(p.name||'Rx').replace(/\.pdf$/i,'');
+      for(var i=0;i<p.imgs.length;i++){
+        var b=await blobFromUrl(p.imgs[i]),nm=base+(p.imgs.length>1?'_'+(i+1):'')+'.jpg';
+        if(!(await saveDownload(nm,b)))await shareBlobs([{name:nm,blob:b}],nm);
+      }
+    }catch(e){toast('ছবি সেভ করা যায়নি')}
+  },true);
+  try{
+    new MutationObserver(function(){
+      var b=document.querySelector('[data-act=pdfimg]');
+      if(b&&!b.__n){b.__n=1;b.textContent='ছবি (JPG) হিসেবে ডাউনলোড করুন'}
+      var o=document.querySelector('[data-act=pdfopen]');
+      if(o&&!o.__n){o.__n=1;o.textContent='অন্য অ্যাপে খুলুন / শেয়ার'}
+    }).observe(document.documentElement,{childList:true,subtree:true});
+  }catch(e){}
 })();
