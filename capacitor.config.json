@@ -1,0 +1,7 @@
+{
+  "appId": "com.chamberrx.app",
+  "appName": "Chamber Rx",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}

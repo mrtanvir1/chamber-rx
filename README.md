@@ -53,3 +53,27 @@ Google Cloud Console → APIs & Services → Credentials → আপনার Bro
 - রোগীর ডেটা সার্ভারে যায় না; ফোন বদলালে/ব্রাউজার ডেটা মুছলে **ব্যাকআপ (JSON)** না থাকলে হারাবে। ইউজারদের নিয়মিত ব্যাকআপ নিতে বলুন।
 - কোড আপডেট করলে `sw.js`-এর `chamber-pro-v1` বদলে `v2` করুন, নইলে ফোনে পুরনো সংস্করণ থেকে যেতে পারে।
 - লাইসেন্স বন্ধ রেখে পরীক্ষা করতে চাইলে `firebase-config.js`-এ PASTE মান রেখে দিন — তখন অ্যাপ সবার জন্য খোলা থাকে।
+
+---
+# APK বিল্ড (GitHub Actions)
+
+## প্রথমবার সেটআপ
+1. রিপোজিটরিতে এই নতুন ফাইলগুলোও আপলোড করুন: `native-bridge.js`, `package.json`, `capacitor.config.json`, `assets/icon.png` (আর আপডেট হওয়া `index.html`, `sw.js`)।
+2. ওয়ার্কফ্লো ফাইল: ফোনে লুকানো ফোল্ডার (`.github`) আপলোড হয় না, তাই GitHub-এ **Add file → Create new file** চাপুন। নামের ঘরে হুবহু লিখুন `.github/workflows/build-apk.yml` (স্ল্যাশ লিখলেই ফোল্ডার তৈরি হয়)। ভেতরে `build-apk.yml.txt` ফাইলের পুরো লেখা পেস্ট করে **Commit** দিন।
+3. স্থায়ী সাইনিং কী (এটা না দিলে প্রতিবার নতুন APK আগেরটার উপর আপডেট হবে না, আগেরটা মুছে ইনস্টল করতে হবে এবং ডেটা হারাবে):
+   রিপোজিটরি → **Settings → Secrets and variables → Actions → New repository secret** এ তিনটি সিক্রেট বানান:
+   - `KEYSTORE_BASE64` = `keystore_base64.txt` ফাইলের পুরো লেখা
+   - `KEYSTORE_PASSWORD` = `keystore_password.txt` এর লেখা
+   - `KEY_ALIAS` = `chamber`
+4. **Actions** ট্যাব → **Build Android APK** → **Run workflow**। ৫–১০ মিনিট পর রান শেষ হলে (সবুজ টিক) রানটি খুলে নিচে **Artifacts → ChamberRx-apk** চেপে ডাউনলোড করুন (zip এর ভেতরে `ChamberRx.apk`)।
+
+## APK বিলিয়ে দেওয়া
+- `ChamberRx.apk` WhatsApp/Drive দিয়ে পাঠান। ইউজার "Unknown source থেকে ইনস্টল" অনুমতি দিয়ে ইনস্টল করবে (Play Protect সতর্কতা আসতে পারে: "Install anyway")।
+- APK তে **admin.html ঢোকানো হয় না**। অ্যাডমিন প্যানেল শুধু আপনার Pages লিংকে থাকে।
+- আপডেট দিতে কোড বদলে Run workflow চালান। নতুন APK পুরনোটার উপর ইনস্টল হবে (ডেটা থাকবে), যদি একই KEYSTORE ব্যবহার হয়।
+- **keystore ফাইল/পাসওয়ার্ড হারাবেন না এবং কাউকে দেবেন না।**
+
+## জানা কথা
+- APK অ্যাপের ডেটা Chrome/PWA-র ডেটা থেকে আলাদা। Chrome-এ আগে ব্যবহার করে থাকলে Settings থেকে ব্যাকআপ নিয়ে APK তে ইমপোর্ট করুন।
+- APK তে প্রিন্ট/PDF/ব্যাকআপ ফোনের "শেয়ার/সেভ" মেনুতে যায় (Drive, Files, WhatsApp, প্রিন্টার অ্যাপ ইত্যাদি)।
+- Google Cloud-এ API key-তে HTTP referrer সীমা দিলে `https://localhost/*`ও যোগ করুন, নইলে APK থেকে লগইন আটকে যাবে। সহজ উপায়: সীমা না দেওয়া।

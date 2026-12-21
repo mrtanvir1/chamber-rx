@@ -793,6 +793,7 @@ render();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 </script>
+<script src="native-bridge.js"></script>
 <script src="firebase-config.js"></script>
 <script src="license.js"></script>
 <script>
