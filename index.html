@@ -226,6 +226,14 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px;font-we
 .thmrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.thm{width:88px;cursor:pointer}.thm img{width:88px;height:88px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}.thm small{display:block;font-size:11px;color:var(--muted);line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
 .pimgs{margin-top:6px}
 .pedbox{border:1px solid var(--line);background:var(--accent-soft);border-radius:10px;padding:8px 10px;margin:10px 0}.pedh{font-weight:700;margin-bottom:2px}.pedres{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px}.pedwarn{color:var(--warn);font-size:13px;margin-top:4px}
+.alertbox{border:1.5px solid var(--bad);background:rgba(220,60,50,.08);border-radius:10px;padding:8px 10px;margin:10px 0}.alh{font-weight:700;color:var(--bad);margin-bottom:4px}.alr{display:flex;gap:6px;font-size:13.5px;padding:3px 0;border-top:1px dashed var(--line)}.alr:first-of-type{border-top:0}
+.algline{font-size:13px;margin-top:6px;cursor:pointer}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:100000;display:none;align-items:center;justify-content:center;padding:20px}.lockbox{text-align:center;max-width:320px;width:100%}
+.toolgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.tool{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink);font-weight:700}.tool span{font-size:24px}.tool small{font-weight:400;color:var(--muted);font-size:12px}
+.pgt{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}.pgt td{border-top:1px dashed var(--line);padding:4px 2px}
+.vxr{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:6px;background:var(--surface)}.vxr.done{background:var(--accent-soft)}.vxr.od{border-color:var(--bad)}
+.rx.a4.docx .docb{padding:22px 32px 10px;flex:1;display:flex;flex-direction:column;font-size:15px;line-height:1.8}.rx.a4 .doct{text-align:center;font-weight:800;letter-spacing:.06em;font-size:1.3em;margin-bottom:16px;color:var(--acd);text-transform:uppercase}.rx.a4 .docl{margin:4px 0;padding-left:24px}.rx.a4 .docl li{margin:4px 0}.rx.a4 .docp{flex:1}.rx.a4 .vct{width:100%;border-collapse:collapse;font-size:13px}.rx.a4 .vct th,.rx.a4 .vct td{border:1px solid var(--bd);padding:5px 8px;text-align:left}.rx.a4 .vct th{background:var(--mint)}
+.qbig{font-size:110px;font-weight:800;line-height:1.1;color:var(--pri,#0a7d6c)}.qmid{font-size:40px;font-weight:700}
 </style>
 <style id="pageStyle"></style>
 </head>
@@ -312,28 +320,30 @@ const getPt=id=>S.patients.find(p=>p.id===id);
 
 /* ================= view state ================= */
 const V={tab:'appt',date:todayISO(),q:'',pq:'',mq:'',rxId:null,previewId:null,paper:null};
-const TABS=[['appt','অ্যাপয়েন্টমেন্ট'],['pat','রোগী'],['med','ওষুধ'],['set','সেটিংস']];
+const TABS=[['appt','অ্যাপয়েন্টমেন্ট'],['fu','ফলো-আপ'],['pat','রোগী'],['acc','হিসাব'],['med','ওষুধ'],['tools','টুলস'],['set','সেটিংস']];
 
 function render(){
   $('#hdTitle').textContent=S.settings.chamber||'চেম্বার';
   $('#hdDate').textContent=S.settings.doctor;
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${V.tab===k?'on':''}" data-act="tab" data-v="${k}">${l}</button>`).join('');
-  $('#main').innerHTML={appt:vAppt,pat:vPat,med:vMed,set:vSet}[V.tab]();
+  $('#main').innerHTML={appt:vAppt,fu:vFu,pat:vPat,acc:vAcc,med:vMed,tools:vTools,set:vSet}[V.tab]();
 }
 
 /* ================= appointments tab ================= */
-function dayAppts(){return S.appts.filter(a=>a.date===V.date).sort((a,b)=>a.serial-b.serial)}
+function dayAppts(){return S.appts.filter(a=>a.date===V.date&&(a.ch||0)===(S.curCh||0)).sort((a,b)=>a.serial-b.serial)}
 function vAppt(){
   const l=dayAppts(),q=V.q.trim().toLowerCase();
   const f=l.filter(a=>!q||[a.name,a.phone,a.pid,String(a.serial)].join(' ').toLowerCase().includes(q));
   const done=l.filter(a=>a.status==='done').length,wait=l.filter(a=>a.status==='appointed'||a.status==='in').length;
-  const coll=l.filter(a=>a.paid).reduce((s,a)=>s+(+a.fee||0),0);
+  const coll=l.filter(a=>a.paid).reduce((s,a)=>s+net(a),0);
   const cur=l.find(a=>a.status==='in');
   return `${S.sample?`<div class="card" style="border-color:var(--warn)"><b>নমুনা ডেটা দেখানো হচ্ছে।</b> <span class="muted">নিজের কাজ শুরুর আগে "সেটিংস" থেকে নমুনা ডেটা মুছে ফেলুন।</span></div>`:''}
+  ${backupBanner()}
+  ${chSel()}
   ${S.onBreak?'<div class="banner">ব্রেক চলছে — নতুন রোগী ডাকা বন্ধ আছে</div>':''}
   <div class="bar">
     <button class="btn pri" data-act="book">+ অ্যাপয়েন্টমেন্ট</button>
-    <button class="btn go" data-act="next">পরবর্তী রোগী →</button>
+    <button class="btn go" data-act="next">পরবর্তী রোগী →</button><button class="btn" data-act="queue">📺 সিরিয়াল স্ক্রিন</button>
     <button class="btn ${S.onBreak?'warn':''}" data-act="break">${S.onBreak?'ব্রেক শেষ':'ব্রেক'}</button>
   </div>
   <div class="bar">
@@ -359,7 +369,7 @@ function stmtHTML(){
   const l=S.appts.filter(a=>a.date>=f&&a.date<=t),paid=l.filter(a=>a.paid);
   return `<details class="card" style="padding:8px 12px" ${(V.stFrom||V.stTo)?'open':''}><summary style="cursor:pointer;font-weight:700">হিসাব (তারিখ অনুযায়ী)</summary>
   <div class="row" style="margin-top:8px"><input type="date" data-in="stf" value="${f}" style="width:auto"><span>থেকে</span><input type="date" data-in="stt" value="${t}" style="width:auto"></div>
-  <div class="stats"><div class="stat"><b>${bn(l.length)}</b><span>মোট রোগী</span></div><div class="stat"><b>${bn(l.filter(a=>a.status==='done').length)}</b><span>দেখা হয়েছে</span></div><div class="stat"><b>${bn(paid.length)}</b><span>ফি পেয়েছেন</span></div><div class="stat"><b>৳${bn(paid.reduce((s,a)=>s+(+a.fee||0),0))}</b><span>মোট আদায়</span></div></div></details>`}
+  <div class="stats"><div class="stat"><b>${bn(l.length)}</b><span>মোট রোগী</span></div><div class="stat"><b>${bn(l.filter(a=>a.status==='done').length)}</b><span>দেখা হয়েছে</span></div><div class="stat"><b>${bn(paid.length)}</b><span>ফি পেয়েছেন</span></div><div class="stat"><b>৳${bn(paid.reduce((s,a)=>s+net(a),0))}</b><span>মোট আদায়</span></div></div></details>`}
 function ageText(a,L){const d=L?(x=>x):bn;return [a.age?d(a.age)+' বছর':'',a.months?d(a.months)+' মাস':''].filter(Boolean).join(' ')||'বয়স নেই'}
 function apptCard(a){
   return `<div class="appt s-${a.status}">
@@ -370,8 +380,8 @@ function apptCard(a){
     <select data-in="status" data-id="${a.id}">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${a.status===k?'selected':''}>${v}</option>`).join('')}</select>
     <div class="acts">
       <button class="btn info sm" data-act="rx" data-id="${a.id}">প্রেসক্রিপশন${a.rx.meds.length?' ('+bn(a.rx.meds.length)+')':''}</button>
-      <button class="btn sm ${a.paid?'go':''}" data-act="fee" data-id="${a.id}">${a.paid?'ফি ✓ ৳'+bn(a.fee):'ফি নিন ৳'+bn(a.fee)}</button>
-      <button class="btn dark sm" data-act="token" data-id="${a.id}">টোকেন</button>
+      <button class="btn sm ${a.paid?'go':''}" data-act="fee" data-id="${a.id}">${a.paid?'ফি ✓ ৳'+bn(net(a)):'ফি নিন ৳'+bn(net(a))}</button>
+      <button class="btn sm" data-act="disc" data-id="${a.id}">ছাড়</button><button class="btn sm" data-act="remind" data-id="${a.id}">💬</button><button class="btn dark sm" data-act="token" data-id="${a.id}">টোকেন</button>
       <button class="btn sm" data-act="edit" data-id="${a.id}">এডিট</button>
       <button class="btn sm bad" data-act="delappt" data-id="${a.id}">মুছুন</button>
     </div></div>`;
@@ -393,26 +403,26 @@ function bookForm(a){
   <div><label class="f">বয়স (বছর)</label><input id="b_age" inputmode="numeric" value="${esc(v.age)}" placeholder="60"></div>
   <div><label class="f">মাস</label><input id="b_months" inputmode="numeric" value="${esc(v.months)}" placeholder="6"></div></div>
   <label class="f">ওজন (কেজি) — শিশুর ডোজ হিসাবের জন্য</label><input id="b_wt" inputmode="decimal" value="${esc(v.wt||'')}" placeholder="যেমন: 12.5">
-  <div class="g3"><div><label class="f">ধরন</label><select id="b_type">${['New','Old','Lab'].map(t=>`<option ${v.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="g3"><div><label class="f">ধরন</label><select id="b_type" data-in="btype">${['New','Old','Report','Free','Lab'].map(t=>`<option ${v.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
   <div><label class="f">ফি (৳)</label><input id="b_fee" inputmode="numeric" value="${esc(v.fee)}"></div>
   <div><label class="f">তারিখ</label><input type="date" id="b_date" value="${v.date}"></div></div>
   <div class="row" style="margin-top:14px"><button class="btn pri" data-act="savebook" data-id="${a?a.id:''}">${a?'সংরক্ষণ':'অ্যাপয়েন্টমেন্ট নিন'}</button><button class="btn" data-act="close">বন্ধ</button></div>`);
 }
 function findPatient(q){q=q.trim();if(!q)return null;return S.patients.find(p=>p.id===q||p.phone===q)||null}
 function fillFrom(p){
-  $('#b_pid').value=p.id;$('#b_phone').value=p.phone||'';$('#b_name').value=p.name;$('#b_gender').value=p.gender;$('#b_age').value=p.age||'';$('#b_wt').value=p.wt||'';$('#b_type').value='Old';
+  $('#b_pid').value=p.id;$('#b_phone').value=p.phone||'';$('#b_name').value=p.name;$('#b_gender').value=p.gender;$('#b_age').value=p.age||'';$('#b_wt').value=p.wt||'';const ty=autoType(p.id,($('#b_date')||{}).value||V.date);$('#b_type').value=ty;$('#b_fee').value=feeFor(ty);
   $('#b_found').textContent='পুরনো রোগী পাওয়া গেছে: '+p.name;
 }
 
 /* ================= patients tab ================= */
 function vPat(){
   const q=V.pq.trim().toLowerCase();
-  const l=S.patients.filter(p=>!q||[p.name,p.phone,p.id].join(' ').toLowerCase().includes(q)).slice().reverse();
-  return `<div class="bar"><input class="grow" id="pqs" placeholder="রোগীর নাম / ফোন / আইডি" value="${esc(V.pq)}" data-in="pq"></div>
+  const l=S.patients.filter(p=>!q||ptHay(p).includes(q)).slice().reverse();
+  return `<div class="bar"><input class="grow" id="pqs" placeholder="নাম / ফোন / আইডি / রোগ / ওষুধ / অ্যালার্জি" value="${esc(V.pq)}" data-in="pq"></div>
   <div class="muted" style="margin-bottom:8px">মোট রোগী: ${bn(S.patients.length)}</div>
   ${l.map(p=>{const vis=S.appts.filter(a=>a.pid===p.id).sort((a,b)=>b.date.localeCompare(a.date)||b.serial-a.serial);
     return `<div class="card"><div class="ptbox"><div style="min-width:0"><div class="pn">${esc(p.name)}</div><div class="meta">আইডি ${bn(p.id)} · ${p.age?bn(p.age)+' বছর · ':''}${p.gender==='Male'?'পুরুষ':p.gender==='Female'?'মহিলা':'অন্যান্য'}${p.phone?' · '+esc(p.phone):''}</div></div>
-    <div class="row"><button class="btn pri sm" data-act="bookpt" data-id="${p.id}">নতুন অ্যাপয়েন্টমেন্ট</button></div></div>
+    <div class="row"><button class="btn pri sm" data-act="bookpt" data-id="${p.id}">নতুন অ্যাপয়েন্টমেন্ট</button><button class="btn sm" data-act="vtrend" data-pid="${p.id}">📈 ভাইটাল</button><button class="btn sm" data-act="vax" data-pid="${p.id}">💉 টিকা</button></div></div>${p.allergy?`<div class="meta"><b style="color:var(--bad)">অ্যালার্জি:</b> ${esc(p.allergy)}</div>`:''}
     ${vis.length?`<div class="lbl">ভিজিট ইতিহাস (${bn(vis.length)})</div>`+vis.map(a=>`<div class="row" style="padding:4px 0;border-top:1px dashed var(--line)"><span class="grow">${fmtD(a.date)} · ${a.rx.dx.map(d=>esc(d.t)).join(', ')||'<span class="muted">রোগনির্ণয় নেই</span>'}</span><button class="btn sm" data-act="preview" data-id="${a.id}">দেখুন</button></div>`).join(''):''}<div class="pimgs" data-pid="${p.id}"></div></div>`}).join('')||'<div class="card muted">কোনো রোগী পাওয়া যায়নি।</div>'}`;
 }
 
@@ -426,7 +436,7 @@ function vMed(){
   <div style="margin-top:10px"><button class="btn pri" data-act="addmed">যোগ করুন</button></div></div>
   <div class="bar"><input class="grow" id="mqs" placeholder="ওষুধ খুঁজুন (ব্র্যান্ড বা জেনেরিক)" value="${esc(V.mq)}" data-in="mq"></div>
   <div class="muted" style="margin-bottom:6px">আপনার যোগ করা: ${bn(S.meds.length)} · ডিফল্ট তালিকা: ${bn(MEDS_BUILTIN.length)} (সার্চ করলে সর্বোচ্চ ৬০টি দেখাবে)</div>
-  ${l.map(m=>{const mine=S.meds.includes(m);return `<div class="card" style="padding:8px 12px"><div class="row"><div class="grow"><b>${esc(m.brand)}</b> ${esc(m.strength)} <span class="muted">${esc(fAbbr(m.form))}</span><div class="meta">${esc(m.generic)}${m.company?' · '+esc(m.company):''}</div></div>${mine?`<button class="btn sm bad" data-act="delmed" data-i="${S.meds.indexOf(m)}">মুছুন</button>`:''}</div></div>`}).join('')}`;
+  ${l.map(m=>{const mine=S.meds.includes(m);return `<div class="card" style="padding:8px 12px"><div class="row"><div class="grow"><b>${esc(m.brand)}</b> ${esc(m.strength)} <span class="muted">${esc(fAbbr(m.form))}</span><div class="meta">${esc(m.generic)}${m.company?' · '+esc(m.company):''}</div></div><input style="width:72px" inputmode="numeric" placeholder="৳দাম" data-in="mprice" data-k="${esc(pk(m))}" value="${esc((S.prices||{})[pk(m)]||'')}">${mine?`<button class="btn sm bad" data-act="delmed" data-i="${S.meds.indexOf(m)}">মুছুন</button>`:''}</div></div>`}).join('')}`;
 }
 
 /* ================= settings tab ================= */
@@ -446,10 +456,12 @@ function vSet(){
   <p class="muted" style="margin:6px 0 0;font-size:13px">সাদা কাগজে সই করে ছবি তুলে আপলোড করলেও চলবে। সাদা পটভূমির ছবি সবচেয়ে ভালো আসে।</p></div>
   <div class="card"><h3>প্রেসক্রিপশন টেমপ্লেট (${bn(S.templates.length)})</h3>
   ${S.templates.map((t,i)=>`<div class="row" style="padding:4px 0"><span class="grow">${esc(t.name)}</span><button class="btn sm bad" data-act="deltpl" data-i="${i}">মুছুন</button></div>`).join('')||'<div class="muted">প্রেসক্রিপশন এডিটরে "টেমপ্লেট সেভ করুন" চাপলে এখানে জমা হবে।</div>'}</div>
+  ${feeChCard()}
+  ${pinCard()}
   ${accountCard()}
   ${pwaCard()}
   <div class="card"><h3>ডেটা ব্যাকআপ</h3><p class="muted" style="margin-top:0">সব রোগী ও প্রেসক্রিপশন এই ডিভাইসের ব্রাউজারে জমা থাকে। নিয়মিত ব্যাকআপ নিন।</p>
-  <div class="row"><button class="btn pri" data-act="backup">ব্যাকআপ ডাউনলোড</button><button class="btn" data-act="restore">ব্যাকআপ আপলোড</button>${S.sample?'<button class="btn bad" data-act="clearsample">নমুনা ডেটা মুছুন</button>':''}</div></div>`;
+  <div class="muted" style="font-size:13px;margin-bottom:6px">সর্বশেষ ব্যাকআপ: ${S.lastBackup?bn(fmtD(S.lastBackup)):'নেওয়া হয়নি'}</div><div class="row"><button class="btn pri" data-act="backup">ব্যাকআপ ডাউনলোড</button><button class="btn" data-act="bkshare">Drive/WhatsApp-এ পাঠান</button><button class="btn" data-act="restore">ব্যাকআপ আপলোড</button>${S.sample?'<button class="btn bad" data-act="clearsample">নমুনা ডেটা মুছুন</button>':''}</div></div>`;
 }
 
 /* ================= prescription editor ================= */
@@ -460,12 +472,13 @@ function drawRx(){
   const a=getAppt(V.rxId),r=fixRx(a.rx);
   const secH=k=>`<div class="sec"><h4>${SEC[k]} <button data-act="pick" data-k="${k}" aria-label="${SEC[k]} যোগ">+</button></h4>${r[k].length?`<ul>${r[k].map(i=>`<li>${esc(i.t)}${i.n?` <small>→ ${esc(i.n)}</small>`:''}</li>`).join('')}</ul>`:''}</div>`;
   $('#view').innerHTML=`<div class="wrap">
-  <div class="vbar"><b>প্রেসক্রিপশন</b><div class="row"><button class="btn sm" data-act="tplmenu">টেমপ্লেট</button><button class="btn sm" data-act="repeat">আগের Rx কপি</button><button class="btn sm" data-act="closeview">← ফিরে যান</button></div></div>
-  <div class="card"><div class="ptbox"><div><div class="pn">${esc(a.name)}</div><div class="meta">${ageText(a)}${a.wt?' · ওজন '+bn(a.wt)+' কেজি':''} · ${a.gender==='Male'?'পুরুষ':a.gender==='Female'?'মহিলা':'অন্যান্য'}</div>${isChild(a)||!a.age?`<button class="btn sm" style="margin-top:4px" data-act="pedopen">👶 শিশুর ডোজ ক্যালকুলেটর</button>`:''}</div>
+  <div class="vbar"><b>প্রেসক্রিপশন</b><div class="row"><button class="btn sm" data-act="rxsend">📤 পাঠান</button><button class="btn sm" data-act="docs">ডকুমেন্ট</button><button class="btn sm" data-act="pkgopen">রোগ-প্যাকেজ</button><button class="btn sm" data-act="tplmenu">টেমপ্লেট</button><button class="btn sm" data-act="repeat">আগের Rx কপি</button><button class="btn sm" data-act="closeview">← ফিরে যান</button></div></div>
+  <div class="card"><div class="ptbox"><div><div class="pn">${esc(a.name)}</div><div class="meta">${ageText(a)}${a.wt?' · ওজন '+bn(a.wt)+' কেজি':''} · ${a.gender==='Male'?'পুরুষ':a.gender==='Female'?'মহিলা':'অন্যান্য'}</div>${isChild(a)||!a.age?`<button class="btn sm" style="margin-top:4px" data-act="pedopen">👶 শিশুর ডোজ ক্যালকুলেটর</button>`:''}<div class="row" style="margin-top:4px;gap:4px"><button class="btn sm" data-act="calc">🧮 ক্যালকুলেটর</button><button class="btn sm" data-act="preg">🤰 গর্ভাবস্থা</button><button class="btn sm" data-act="vaxrx">💉 টিকা</button><button class="btn sm" data-act="vtrend" data-pid="${a.pid}">📈 ভাইটাল</button></div><div class="algline" data-act="alg">${(getPt(a.pid)||{}).allergy?'<b style="color:var(--bad)">অ্যালার্জি:</b> '+esc(getPt(a.pid).allergy):'<span class="muted">অ্যালার্জি: নেই/জানা নেই — ট্যাপ করে লিখুন</span>'}</div></div>
   <div class="meta" style="text-align:right">তারিখ: ${bn(fmtD(a.date))}<br>আইডি: ${bn(a.pid)} · সিরিয়াল ${bn(a.serial)}</div></div>
   ${SECKEYS.map(secH).join('')}
-  <div class="sec"><h4 style="font-size:24px">Rx <button data-act="addmedmodal" aria-label="ওষুধ যোগ">+</button></h4>
-  ${r.meds.map((m,i)=>`<div class="rxline"><span>${bn(i+1)}.</span><div style="min-width:0"><div>${medName(m)}</div><div class="sub">${bn(m.dose)} · ${esc(m.timing)} · ${durText(m)}${m.note?' · '+esc(m.note):''}</div></div>
+  ${alertsHTML(rxAlerts(r,getPt(a.pid)),'ওষুধ সংক্রান্ত সতর্কতা')}
+  <div class="sec"><h4 style="font-size:24px">Rx <span><button data-act="medhist" aria-label="আগের ওষুধ" style="font-size:12px;width:auto;padding:2px 8px">আগের ওষুধ</button> <button data-act="addmedmodal" aria-label="ওষুধ যোগ">+</button></span></h4>
+  ${r.meds.map((m,i)=>`<div class="rxline"><span>${bn(i+1)}.</span><div style="min-width:0"><div>${medName(m)}</div><div class="sub">${bn(m.dose)} · ${esc(m.timing)} · ${durText(m)}${m.note?' · '+esc(m.note):''}${(S.prices||{})[pk(m)]?' · ৳'+bn((S.prices||{})[pk(m)]):''}</div></div>
    <div class="icons"><button data-act="medup" data-i="${i}" ${i===0?'disabled':''}>↑</button><button data-act="medit" data-i="${i}">এডিট</button><button data-act="medel" data-i="${i}" style="color:var(--bad)">×</button></div></div>`).join('')||'<div class="muted" style="font-size:13px">"+" চেপে ওষুধ যোগ করুন</div>'}</div>
   <div class="sec"><h4>Advices <button data-act="pick" data-k="adv" aria-label="উপদেশ যোগ">+</button></h4>${r.adv.length?`<ul>${r.adv.map(i=>`<li>${esc(i.t)}${i.n?` <small>→ ${esc(i.n)}</small>`:''}</li>`).join('')}</ul>`:''}</div>
   <div class="sec"><h4>রিপোর্ট / আগের প্রেসক্রিপশনের ছবি <span><button data-act="imgcam" aria-label="ক্যামেরা">📷</button> <button data-act="imgadd" aria-label="গ্যালারি থেকে">+</button></span></h4><div class="thmrow" id="imgbox"><div class="muted" style="font-size:13px">লোড হচ্ছে…</div></div></div>
@@ -684,6 +697,425 @@ function openPedCalc(){const a=getAppt(V.rxId);PEDST.standalone=true;
  modal(`<div class="mh"><b>শিশুর ডোজ ক্যালকুলেটর</b><button class="x" data-act="closepick">×</button></div>
  <label class="f">ওষুধ</label><select id="ped_sel" data-in="pedsel">${PED.map(r=>`<option value="${r.id}" ${r.id===PEDST.id?'selected':''}>${esc(r.n)}</option>`).join('')}</select>
  ${pedBox(null,a,true)}`)}
+
+/* ================= নিরাপত্তা: ব্যাকআপ রিমাইন্ডার, পিন লক, অ্যালার্জি ও ওষুধের ইন্টারঅ্যাকশন ================= */
+function daysBetween(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)}
+function backupBanner(){if(S.sample||!S.appts.length)return'';const lb=S.lastBackup;const d=lb?daysBetween(lb,todayISO()):999;if(d<7)return'';
+ return `<div class="card" style="border-color:var(--warn)"><b>⚠ ${lb?bn(d)+' দিন ধরে':'এখনও'} ব্যাকআপ নেওয়া হয়নি</b><div class="muted" style="font-size:13px">ফোন হারালে বা ডেটা মুছলে সব তথ্য চলে যাবে।</div><div class="row" style="margin-top:6px"><button class="btn pri sm" data-act="backup">ব্যাকআপ ডাউনলোড</button><button class="btn sm" data-act="bkshare">Drive/WhatsApp-এ পাঠান</button></div></div>`}
+/* ---- পিন লক ---- */
+async function pinHash(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('chamberrx|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of 'chamberrx|'+p)h=((h<<5)+h+c.charCodeAt(0))|0;return 'x'+h}}
+let _lockAt=0;
+function hideLock(){const el=$('#lock');if(el)el.style.display='none'}
+function showLock(){if(!S.settings.pin)return;let el=$('#lock');if(!el){el=document.createElement('div');el.id='lock';document.body.appendChild(el)}
+ el.style.display='flex';
+ el.innerHTML=`<div class="lockbox"><div style="font-size:42px">🔒</div><h3 style="margin:4px 0">${esc(S.settings.chamber||'চেম্বার')}</h3><div class="muted">পিন দিয়ে খুলুন</div><input id="lk_pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="পিন" style="text-align:center;font-size:22px;letter-spacing:6px;margin-top:10px"><div id="lk_err" class="pedwarn" style="min-height:18px"></div><div class="row" style="justify-content:center;margin-top:6px"><button class="btn pri" id="lk_ok">খুলুন</button></div><a href="#" id="lk_forgot" style="display:block;margin-top:14px;font-size:13px">পিন ভুলে গেছি</a></div>`;
+ const go=async()=>{const h=await pinHash($('#lk_pin').value);if(h===S.settings.pin){hideLock();_lockAt=0}else{$('#lk_err').textContent='পিন ভুল';$('#lk_pin').value=''}};
+ $('#lk_ok').onclick=go;$('#lk_pin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+ $('#lk_forgot').onclick=e=>{e.preventDefault();$('#lock').innerHTML=`<div class="lockbox"><h3>পিন রিসেট</h3><div class="muted">পিন সেট করার সময় দেওয়া রিকভারি শব্দটি লিখুন</div><input id="lk_rec" type="password" autocomplete="off" placeholder="রিকভারি শব্দ" style="margin-top:10px"><div id="lk_err" class="pedwarn" style="min-height:18px"></div><div class="row" style="justify-content:center"><button class="btn pri" id="lk_rok">পিন বন্ধ করুন</button><button class="btn" id="lk_back">ফিরে যান</button></div></div>`;
+  $('#lk_rok').onclick=async()=>{const h=await pinHash('rec|'+$('#lk_rec').value.trim().toLowerCase());if(h===S.settings.pinRec){delete S.settings.pin;delete S.settings.pinRec;save();hideLock();toast('পিন বন্ধ হয়েছে — সেটিংসে নতুন পিন দিন');render()}else $('#lk_err').textContent='রিকভারি শব্দ মিলছে না'};
+  $('#lk_back').onclick=()=>showLock()};
+ setTimeout(()=>{const i=$('#lk_pin');if(i)i.focus()},50)}
+document.addEventListener('visibilitychange',()=>{if(!S.settings.pin)return;if(document.hidden)_lockAt=Date.now();else if(_lockAt&&Date.now()-_lockAt>(+S.settings.lockSec||60)*1000)showLock()});
+function pinCard(){const s=S.settings;return `<div class="card"><h3>অ্যাপ লক (পিন)</h3><p class="muted" style="margin-top:0">রোগীর তথ্য সুরক্ষিত রাখতে অ্যাপ খুলতে পিন লাগবে।</p>
+ ${s.pin?`<div class="row"><span class="pill" style="background:var(--go);color:#fff">চালু</span><label class="muted">স্বয়ংক্রিয় লক</label><select data-in="set" data-k="lockSec" style="width:auto"><option value="5" ${+s.lockSec===5?'selected':''}>ব্যাকগ্রাউন্ডে গেলেই</option><option value="60" ${!s.lockSec||+s.lockSec===60?'selected':''}>১ মিনিট পর</option><option value="300" ${+s.lockSec===300?'selected':''}>৫ মিনিট পর</option></select></div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="locknow">এখনই লক করুন</button><button class="btn sm" data-act="pinset">পিন বদলান</button><button class="btn sm bad" data-act="pinoff">পিন বন্ধ করুন</button></div>`:`<button class="btn pri" data-act="pinset">পিন চালু করুন</button>`}</div>`}
+/* ---- অ্যালার্জি ---- */
+const DCL={
+ penicillin:/amoxicillin|ampicillin|penicillin|cloxacillin|flucloxacillin|piperacillin|amoxil|augmentin|pivmecillinam|benzathine/i,
+ cephalosporin:/\bcef[a-z]*|\bceph[a-z]*|cefixime|cefuroxime/i,
+ sulfa:/sulfa|sulpha|sulfamethoxazole|sulphamethoxazole|co-?trimoxazole|sulfasalazine|sulfadiazine/i,
+ nsaid:/diclofenac|ibuprofen|naproxen|ketorolac|aceclofenac|etoricoxib|celecoxib|piroxicam|meloxicam|mefenamic|indomethacin|nimesulide|ketoprofen|lornoxicam|tenoxicam|dexibuprofen|flurbiprofen|etodolac|nabumetone|tolfenamic|parecoxib|dexketoprofen|felbinac/i,
+ aspirin:/aspirin|acetylsalicylic/i,
+ paracetamol:/paracetamol|acetaminophen/i,
+ macrolide:/azithromycin|clarithromycin|erythromycin|roxithromycin/i,
+ fq:/ciprofloxacin|levofloxacin|ofloxacin|moxifloxacin|norfloxacin|gatifloxacin|sparfloxacin|gemifloxacin|delafloxacin/i,
+ tetracycline:/tetracycline|doxycycline|minocycline/i,
+ warfarin:/warfarin/i,ppi:/omeprazole|esomeprazole|pantoprazole|rabeprazole|lansoprazole|dexlansoprazole|vonoprazan/i,
+ clopidogrel:/clopidogrel|prasugrel|ticagrelor/i,
+ acei:/enalapril|lisinopril|ramipril|captopril|perindopril|benazepril|quinapril|fosinopril/i,
+ arb:/losartan|valsartan|telmisartan|olmesartan|irbesartan|candesartan|azilsartan|sacubitril/i,
+ kspare:/spironolactone|eplerenone|amiloride|triamterene|finerenone/i,
+ potassium:/potassium chloride|potassium citrate|potassium bicarbonate|\bk-?cl\b/i,
+ statin:/atorvastatin|simvastatin|rosuvastatin|lovastatin|pravastatin|fluvastatin|pitavastatin/i,
+ strongmac:/clarithromycin|erythromycin/i,
+ azole:/ketoconazole|itraconazole|fluconazole|voriconazole|posaconazole/i,
+ antacid:/aluminium|aluminum|magnesium hydroxide|magaldrate|calcium carbonate|antacid|sucralfate|magnesium trisilicate/i,
+ iron:/ferrous|ferric|\biron\b|carbonyl iron/i,
+ calcium:/calcium/i,
+ nitrate:/nitroglycerin|isosorbide|nicorandil|glyceryl trinitrate/i,
+ pde5:/sildenafil|tadalafil|vardenafil|avanafil/i,
+ ssri:/sertraline|fluoxetine|paroxetine|escitalopram|citalopram|fluvoxamine|vortioxetine|duloxetine|venlafaxine|desvenlafaxine/i,
+ tramadol:/tramadol|tapentadol/i,
+ opioid:/tramadol|morphine|pethidine|codeine|fentanyl|tapentadol|oxycodone|nalbuphine/i,
+ benzo:/diazepam|alprazolam|clonazepam|bromazepam|lorazepam|midazolam|nitrazepam|zolpidem|clobazam|oxazepam|flurazepam|zaleplon/i,
+ gabapentinoid:/gabapentin|pregabalin|mirogabalin/i,
+ methotrexate:/methotrexate/i,cotrim:/co-?trimoxazole|sulfamethoxazole|sulphamethoxazole|trimethoprim/i,
+ digoxin:/digoxin/i,amiodarone:/amiodarone/i,
+ ccb:/verapamil|diltiazem/i,
+ bblocker:/atenolol|propranolol|metoprolol|bisoprolol|carvedilol|nebivolol|labetalol|timolol|betaxolol/i,
+ sulfonylurea:/glimepiride|gliclazide|glibenclamide|glipizide|insulin/i,
+ theophylline:/theophylline|aminophylline|doxophylline/i,
+ lithium:/lithium/i,
+ thiazide:/hydrochlorothiazide|indapamide|chlorthalidone/i,
+ steroid:/prednisolone|dexamethasone|hydrocortisone|methylprednisolone|deflazacort|betamethasone/i,
+ metronidazole:/metronidazole|tinidazole|secnidazole|ornidazole/i,
+ allopurinol:/allopurinol/i,
+ carbamazepine:/carbamazepine/i,phenytoin:/phenytoin/i,
+ levothyroxine:/levothyroxine|thyroxine/i,
+ qt:/azithromycin|clarithromycin|erythromycin|ondansetron|domperidone|ciprofloxacin|levofloxacin|moxifloxacin|ofloxacin|haloperidol|chlorpromazine|amiodarone|citalopram|escitalopram|hydroxychloroquine|chloroquine|quetiapine|sotalol|risperidone/i,
+ colchicine:/colchicine/i,
+ tizanidine:/tizanidine/i
+};
+const plainName=m=>[fAbbr(m.form),m.brand,m.strength].filter(Boolean).join(' ');
+function medText(m){return ((m.generic||'')+' '+(m.brand||'')).toLowerCase()}
+function medClasses(m){const cat=medCat(m.form);if(cat==='top'||cat==='shampoo'||/eye|ophthalm|\bear\b|nasal|e\/e/i.test(m.form||''))return new Set();const t=medText(m),o=new Set();for(const k in DCL)if(DCL[k].test(t))o.add(k);return o}
+const ALKW=[[/penicillin|পেনিসিলিন|amoxi|ampicillin/i,['penicillin'],['cephalosporin']],[/cephalosporin|সেফালো|cef/i,['cephalosporin'],[]],[/sulfa|sulpha|সালফা|septrin|co-?trimoxazole/i,['sulfa','cotrim'],[]],[/nsaid|ব্যথার ওষুধ|brufen|diclo/i,['nsaid'],[]],[/aspirin|অ্যাসপিরিন|এসপিরিন/i,['aspirin'],['nsaid']],[/paracetamol|প্যারাসিটামল|napa/i,['paracetamol'],[]],[/macrolide|azithro/i,['macrolide'],[]],[/quinolone|cipro/i,['fq'],[]],[/tetracycline|doxy/i,['tetracycline'],[]]];
+function allergyAlerts(m,pt){const out=[];const al=(pt&&pt.allergy||'').trim();if(!al)return out;const cls=medClasses(m),t=medText(m);
+ al.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).forEach(tok=>{let hit=false;
+  ALKW.forEach(([re,c,x])=>{if(re.test(tok)){if(c.some(k=>cls.has(k))){hit=true;out.push({sev:'high',txt:`অ্যালার্জি: রোগীর "${tok}" অ্যালার্জি আছে — ${plainName(m)} এই শ্রেণির ওষুধ`,meds:[m]})}else if(x.some(k=>cls.has(k))){hit=true;out.push({sev:'mod',txt:`রোগীর "${tok}" অ্যালার্জি — ${plainName(m)}-এর সাথে ক্রস-রিঅ্যাকশনের সম্ভাবনা আছে`,meds:[m]})}}});
+  if(!hit){const w=tok.toLowerCase();if(w.length>=3&&t.includes(w))out.push({sev:'high',txt:`অ্যালার্জি: রোগীর "${tok}" অ্যালার্জি আছে — ${plainName(m)}`,meds:[m]})}});
+ return out}
+/* ---- ওষুধে ওষুধে ইন্টারঅ্যাকশন ---- */
+const INTX=[
+ ['warfarin','nsaid','high','ওয়ারফারিন + NSAID: রক্তক্ষরণের ঝুঁকি অনেক বেড়ে যায়'],
+ ['warfarin','aspirin','high','ওয়ারফারিন + অ্যাসপিরিন: রক্তক্ষরণের ঝুঁকি বেশি'],
+ ['warfarin','metronidazole','high','ওয়ারফারিন + মেট্রোনিডাজল: INR অনেক বেড়ে রক্তক্ষরণের ঝুঁকি'],
+ ['warfarin','fq','mod','ওয়ারফারিন + কুইনোলোন: INR বাড়তে পারে'],
+ ['warfarin','macrolide','mod','ওয়ারফারিন + ম্যাক্রোলাইড: INR বাড়তে পারে'],
+ ['warfarin','azole','high','ওয়ারফারিন + অ্যাজোল (ফ্লুকোনাজল ইত্যাদি): INR অনেক বাড়ে'],
+ ['warfarin','cotrim','high','ওয়ারফারিন + কো-ট্রাইমক্সাজল: INR বেড়ে রক্তক্ষরণের ঝুঁকি'],
+ ['warfarin','amiodarone','high','ওয়ারফারিন + অ্যামিওডারন: INR বাড়ে, ডোজ কমাতে হতে পারে'],
+ ['warfarin','tramadol','mod','ওয়ারফারিন + ট্রামাডল: INR বাড়তে পারে'],
+ ['nsaid','aspirin','mod','NSAID + অ্যাসপিরিন: গ্যাস্ট্রিক রক্তক্ষরণের ঝুঁকি, অ্যাসপিরিনের হৃদরক্ষা কমতে পারে'],
+ ['nsaid','steroid','mod','NSAID + স্টেরয়েড: পাকস্থলীতে আলসার/রক্তক্ষরণের ঝুঁকি বাড়ে'],
+ ['nsaid','ssri','mod','NSAID + SSRI: রক্তক্ষরণের ঝুঁকি বাড়ে'],
+ ['aspirin','ssri','mod','অ্যাসপিরিন + SSRI: রক্তক্ষরণের ঝুঁকি বাড়ে'],
+ ['nsaid','acei','high','NSAID + ACE-inhibitor: কিডনি ক্ষতি ও প্রেসারের ওষুধের কার্যকারিতা কমার ঝুঁকি'],
+ ['nsaid','arb','high','NSAID + ARB: কিডনি ক্ষতি ও প্রেসারের ওষুধের কার্যকারিতা কমার ঝুঁকি'],
+ ['nsaid','thiazide','mod','NSAID + থায়াজাইড: কিডনির ক্ষতির ঝুঁকি, প্রেসার কমার কার্যকারিতা কমে'],
+ ['nsaid','methotrexate','high','NSAID + মেথোট্রেক্সেট: মেথোট্রেক্সেটের বিষক্রিয়া বাড়ে'],
+ ['nsaid','lithium','high','NSAID + লিথিয়াম: লিথিয়ামের মাত্রা বেড়ে বিষক্রিয়া'],
+ ['nsaid','fq','mod','NSAID + কুইনোলোন: খিঁচুনির ঝুঁকি বাড়তে পারে'],
+ ['nsaid','nsaid','high','একাধিক NSAID একসাথে: উপকার বাড়ে না, পাকস্থলী ও কিডনির ক্ষতির ঝুঁকি বাড়ে'],
+ ['acei','arb','high','ACE-inhibitor + ARB একসাথে: কিডনি ক্ষতি ও হাইপারক্যালেমিয়ার ঝুঁকি'],
+ ['acei','kspare','high','ACE-inhibitor + পটাসিয়াম-স্পেয়ারিং (স্পাইরোনোল্যাকটন ইত্যাদি): হাইপারক্যালেমিয়ার ঝুঁকি'],
+ ['arb','kspare','high','ARB + পটাসিয়াম-স্পেয়ারিং: হাইপারক্যালেমিয়ার ঝুঁকি'],
+ ['acei','potassium','high','ACE-inhibitor + পটাসিয়াম: হাইপারক্যালেমিয়ার ঝুঁকি'],
+ ['arb','potassium','high','ARB + পটাসিয়াম: হাইপারক্যালেমিয়ার ঝুঁকি'],
+ ['kspare','potassium','high','পটাসিয়াম-স্পেয়ারিং + পটাসিয়াম: হাইপারক্যালেমিয়ার ঝুঁকি'],
+ ['lithium','acei','high','লিথিয়াম + ACE-inhibitor: লিথিয়ামের মাত্রা বাড়ে'],
+ ['lithium','thiazide','high','লিথিয়াম + থায়াজাইড: লিথিয়ামের মাত্রা বাড়ে'],
+ ['clopidogrel','ppi','mod','ক্লোপিডোগ্রেল + ওমিপ্রাজল/এসোমিপ্রাজল: ক্লোপিডোগ্রেলের কার্যকারিতা কমতে পারে (প্যান্টোপ্রাজল তুলনামূলক নিরাপদ)'],
+ ['statin','strongmac','high','স্ট্যাটিন + ক্ল্যারিথ্রোমাইসিন/ইরিথ্রোমাইসিন: পেশির ক্ষতি (রাবডোমাইওলাইসিস)-এর ঝুঁকি'],
+ ['statin','azole','high','স্ট্যাটিন + অ্যাজোল অ্যান্টিফাঙ্গাল: পেশির ক্ষতির ঝুঁকি'],
+ ['digoxin','amiodarone','high','ডিগক্সিন + অ্যামিওডারন: ডিগক্সিনের মাত্রা বেড়ে বিষক্রিয়া'],
+ ['digoxin','strongmac','high','ডিগক্সিন + ম্যাক্রোলাইড: ডিগক্সিনের মাত্রা বাড়ে'],
+ ['digoxin','ccb','mod','ডিগক্সিন + ভেরাপামিল/ডিলটিয়াজেম: ডিগক্সিনের মাত্রা বাড়ে, হার্ট ধীর হতে পারে'],
+ ['bblocker','ccb','high','বিটা-ব্লকার + ভেরাপামিল/ডিলটিয়াজেম: হার্ট খুব ধীর হওয়া/হার্ট ব্লকের ঝুঁকি'],
+ ['bblocker','sulfonylurea','mod','বিটা-ব্লকার + ইনসুলিন/সালফোনাইলইউরিয়া: হাইপোগ্লাইসেমিয়ার লক্ষণ ঢাকা পড়তে পারে'],
+ ['sulfonylurea','azole','mod','সালফোনাইলইউরিয়া + ফ্লুকোনাজল: রক্তে সুগার অনেক কমে যেতে পারে'],
+ ['sulfonylurea','cotrim','mod','সালফোনাইলইউরিয়া + কো-ট্রাইমক্সাজল: হাইপোগ্লাইসেমিয়ার ঝুঁকি'],
+ ['pde5','nitrate','high','সিলডেনাফিল/টাডালাফিল + নাইট্রেট: প্রেসার মারাত্মক কমে যেতে পারে — একসাথে দেওয়া নিষেধ'],
+ ['tramadol','ssri','high','ট্রামাডল + SSRI: সেরোটোনিন সিনড্রোম ও খিঁচুনির ঝুঁকি'],
+ ['opioid','benzo','high','ওপিওয়েড + বেনজোডায়াজেপিন: শ্বাসকষ্ট/অতিরিক্ত ঘুমের ঝুঁকি'],
+ ['opioid','gabapentinoid','mod','ওপিওয়েড + গ্যাবাপেন্টিনয়েড: ঝিমুনি ও শ্বাস দুর্বল হওয়ার ঝুঁকি'],
+ ['benzo','benzo','mod','একাধিক বেনজোডায়াজেপিন একসাথে: অতিরিক্ত ঘুম/নির্ভরতার ঝুঁকি'],
+ ['fq','antacid','mod','কুইনোলোন + অ্যান্টাসিড: শোষণ কমে যায় — ২ ঘণ্টা ব্যবধানে দিন'],
+ ['fq','iron','mod','কুইনোলোন + আয়রন: শোষণ কমে যায় — ২ ঘণ্টা ব্যবধানে দিন'],
+ ['fq','calcium','mod','কুইনোলোন + ক্যালসিয়াম: শোষণ কমে যায় — ২ ঘণ্টা ব্যবধানে দিন'],
+ ['fq','steroid','mod','কুইনোলোন + স্টেরয়েড: টেন্ডন ছিঁড়ে যাওয়ার ঝুঁকি বাড়ে'],
+ ['fq','theophylline','high','কুইনোলোন + থিওফাইলিন: থিওফাইলিনের মাত্রা বেড়ে বিষক্রিয়া'],
+ ['strongmac','theophylline','mod','ম্যাক্রোলাইড + থিওফাইলিন: থিওফাইলিনের মাত্রা বাড়ে'],
+ ['tetracycline','antacid','mod','টেট্রাসাইক্লিন + অ্যান্টাসিড: শোষণ কমে যায়'],
+ ['tetracycline','iron','mod','টেট্রাসাইক্লিন + আয়রন: শোষণ কমে যায়'],
+ ['tetracycline','calcium','mod','টেট্রাসাইক্লিন + ক্যালসিয়াম: শোষণ কমে যায়'],
+ ['levothyroxine','calcium','mod','লেভোথাইরক্সিন + ক্যালসিয়াম: শোষণ কমে — ৪ ঘণ্টা ব্যবধানে দিন'],
+ ['levothyroxine','iron','mod','লেভোথাইরক্সিন + আয়রন: শোষণ কমে — ৪ ঘণ্টা ব্যবধানে দিন'],
+ ['levothyroxine','antacid','mod','লেভোথাইরক্সিন + অ্যান্টাসিড: শোষণ কমে — ৪ ঘণ্টা ব্যবধানে দিন'],
+ ['methotrexate','cotrim','high','মেথোট্রেক্সেট + কো-ট্রাইমক্সাজল: মজ্জা দমন/মারাত্মক বিষক্রিয়ার ঝুঁকি'],
+ ['allopurinol','penicillin','mod','অ্যালোপিউরিনল + অ্যামক্সিসিলিন/অ্যাম্পিসিলিন: ত্বকে র‍্যাশের ঝুঁকি বেশি'],
+ ['carbamazepine','strongmac','high','কার্বামাজেপিন + ম্যাক্রোলাইড: কার্বামাজেপিনের মাত্রা বেড়ে বিষক্রিয়া'],
+ ['phenytoin','azole','mod','ফেনাইটয়েন + ফ্লুকোনাজল: ফেনাইটয়েনের মাত্রা বাড়ে'],
+ ['phenytoin','metronidazole','mod','ফেনাইটয়েন + মেট্রোনিডাজল: ফেনাইটয়েনের মাত্রা বাড়ে'],
+ ['colchicine','strongmac','high','কলচিসিন + ক্ল্যারিথ্রোমাইসিন: কলচিসিনের বিষক্রিয়ার ঝুঁকি'],
+ ['qt','qt','high','একাধিক QT-দীর্ঘকারী ওষুধ (যেমন ম্যাক্রোলাইড, কুইনোলোন, অন্ডানসেট্রন, ডমপেরিডন): হার্টের ছন্দের সমস্যার ঝুঁকি'],
+ ['ppi','ppi','mod','একাধিক PPI একসাথে: দরকার নেই, একটিই যথেষ্ট'],
+ ['paracetamol','paracetamol','high','একাধিক প্যারাসিটামল-যুক্ত ওষুধ: মোট ডোজ সীমা ছাড়িয়ে লিভারের ক্ষতির ঝুঁকি']
+];
+function rxAlerts(r,pt){const out=[],meds=r.meds||[];
+ meds.forEach((m,i)=>allergyAlerts(m,pt).forEach(x=>{x.idx=[i];out.push(x)}));
+ const cl=meds.map(medClasses);
+ INTX.forEach(([A,B,sev,msg])=>{for(let i=0;i<meds.length;i++){for(let j=(A===B?i+1:0);j<meds.length;j++){if(i===j)continue;if(cl[i].has(A)&&cl[j].has(B))out.push({sev,txt:`${plainName(meds[i])} ↔ ${plainName(meds[j])} — ${msg}`,idx:[i,j]})}}});
+ const seen={};meds.forEach((m,i)=>{const g=(m.generic||'').trim().toLowerCase();if(!g)return;if(seen[g]!==undefined)out.push({sev:'mod',txt:`${plainName(meds[seen[g]])} ও ${plainName(m)} — একই জেনেরিক (${m.generic}) দুইবার দেওয়া হয়েছে`,idx:[seen[g],i]});else seen[g]=i});
+ const uniq=[];const keys=new Set();out.forEach(x=>{const k=x.txt;if(!keys.has(k)){keys.add(k);uniq.push(x)}});
+ return uniq.sort((a,b)=>(a.sev==='high'?0:1)-(b.sev==='high'?0:1))}
+function alertsHTML(items,title){if(!items.length)return'';return `<div class="alertbox"><div class="alh">⚠ ${title||'সতর্কতা'} (${bn(items.length)})</div>${items.map(x=>`<div class="alr ${x.sev}"><span>${x.sev==='high'?'🔴':'🟠'}</span><span>${esc(x.txt)}</span></div>`).join('')}</div>`}
+const ALCHIPS=['Penicillin','Cephalosporin','Sulfa','NSAID','Aspirin','Paracetamol','Macrolide','Quinolone','Tetracycline','Iodine/Contrast','Egg','Latex'];
+
+/* ================= ক্লিনিক্যাল টুলস: ভাইটাল ট্রেন্ড, ক্যালকুলেটর, গর্ভাবস্থা, টিকা, রোগ-প্যাকেজ, আগের ওষুধ ================= */
+function addMonthsISO(iso,m){const d=new Date(iso+'T00:00:00');const day=d.getDate();d.setMonth(d.getMonth()+m);if(d.getDate()!==day)d.setDate(0);const p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+const r1=v=>Math.round(v*10)/10;
+/* ---- ভাইটাল ট্রেন্ড ---- */
+function vitalsOf(a){const r=fixRx(a.rx),o={};(r.oe||[]).forEach(i=>{const t=(i.t||'').toLowerCase(),n=String(i.n||'');
+ const num=()=>{const m=n.match(/(\d+(?:\.\d+)?)/);return m?+m[1]:null};
+ if(/blood pressure|^bp/.test(t)){const m=n.match(/(\d{2,3})\s*\/\s*(\d{2,3})/);if(m){o.sys=+m[1];o.dia=+m[2]}}
+ else if(/temp/.test(t)){const v=num();if(v!==null)o.temp=v}
+ else if(/pulse/.test(t)){const v=num();if(v!==null)o.pulse=v}
+ else if(/spo2/.test(t)){const v=num();if(v!==null)o.spo2=v}
+ else if(/respiratory/.test(t)){const v=num();if(v!==null)o.rr=v}
+ else if(/rbs|sugar|glucose|fbs/.test(t)){const v=num();if(v!==null)o.sugar=v}});
+ if(parseFloat(a.wt))o.wt=parseFloat(a.wt);return o}
+function sparkSVG(lines){const W=300,H=74,P=8;const all=lines.flatMap(l=>l.v);if(!all.length)return'';const mn=Math.min(...all),mx=Math.max(...all),rg=(mx-mn)||1,n=Math.max(...lines.map(l=>l.v.length));
+ const X=i=>P+(n===1?(W-2*P)/2:i*(W-2*P)/(n-1)),Y=v=>H-P-((v-mn)/rg)*(H-2*P);
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:340px;height:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px"><line x1="${P}" x2="${W-P}" y1="${H-P}" y2="${H-P}" stroke="var(--line)"/>${lines.map(l=>`<polyline fill="none" stroke="${l.c}" stroke-width="2" points="${l.v.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>${l.v.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${l.c}"/>`).join('')}`).join('')}</svg>`}
+const VMETA=[['bp','রক্তচাপ (BP)','mmHg'],['pulse','পালস','/মিনিট'],['temp','তাপমাত্রা','°'],['spo2','SpO2','%'],['sugar','ব্লাড সুগার (RBS)',''],['wt','ওজন','কেজি'],['rr','শ্বাসের হার','/মিনিট']];
+function trendHTML(pid){const vis=S.appts.filter(a=>a.pid===pid).sort((a,b)=>a.date.localeCompare(b.date)||a.serial-b.serial).map(a=>({d:a.date,v:vitalsOf(a)}));
+ let h='';VMETA.forEach(([k,name,unit])=>{const rows=vis.filter(x=>k==='bp'?x.v.sys!==undefined:x.v[k]!==undefined);if(!rows.length)return;
+  const val=x=>k==='bp'?x.v.sys+'/'+x.v.dia:x.v[k];const last=rows[rows.length-1],prev=rows[rows.length-2];
+  let chg='';if(prev){const a=k==='bp'?last.v.sys-prev.v.sys:last.v[k]-prev.v[k];chg=a===0?'<span class="muted">অপরিবর্তিত</span>':`<span style="color:${a>0?'var(--bad)':'var(--go)'}">${a>0?'▲':'▼'} ${bn(String(r1(Math.abs(a))))}</span>`}
+  const lines=k==='bp'?[{v:rows.map(x=>x.v.sys),c:'#d9480f'},{v:rows.map(x=>x.v.dia),c:'#1971c2'}]:[{v:rows.map(x=>x.v[k]),c:'#0b7285'}];
+  h+=`<div class="card" style="padding:8px 10px"><div class="row"><b class="grow">${name}</b><span>সর্বশেষ: <b>${bn(String(val(last)))}</b> ${unit} ${chg}</span></div>${rows.length>1?sparkSVG(lines):''}<div class="muted" style="font-size:12px;margin-top:4px">${rows.slice(-8).map(x=>bn(fmtD(x.d).slice(0,5))+': '+bn(String(val(x)))).join(' · ')}</div></div>`});
+ return h||'<div class="card muted">এই রোগীর কোনো ভাইটাল রেকর্ড নেই। প্রেসক্রিপশনে "On Examination"-এ BP, পালস, তাপমাত্রা, RBS ইত্যাদি লিখলে এখানে গ্রাফ আসবে।</div>'}
+/* ---- ক্যালকুলেটর ---- */
+const CALC={tab:'bmi',v:{sex:'M'}};
+const CTABS=[['bmi','BMI'],['bsa','BSA'],['gfr','কিডনি (eGFR)'],['map','MAP'],['fl','তরল (শিশু)']];
+const CF={bmi:[['wt','ওজন (কেজি)'],['ht','উচ্চতা (সেমি)']],bsa:[['wt','ওজন (কেজি)'],['ht','উচ্চতা (সেমি)']],gfr:[['cr','সিরাম ক্রিয়েটিনিন (mg/dL)'],['age','বয়স (বছর)'],['sex','লিঙ্গ'],['wt','ওজন (কেজি) — CrCl-এর জন্য']],map:[['sys','সিস্টোলিক'],['dia','ডায়াস্টোলিক']],fl:[['wt','ওজন (কেজি)']]};
+function calcOut(){const v=CALC.v,n=k=>parseFloat(v[k]);let h='';
+ if(CALC.tab==='bmi'){if(n('wt')>0&&n('ht')>0){const b=n('wt')/Math.pow(n('ht')/100,2);const c=b<18.5?'কম ওজন':b<23?'স্বাভাবিক':b<25?'ওজন বেশি (ঝুঁকিপূর্ণ সীমা)':b<30?'স্থূলতা (শ্রেণি ১)':'স্থূলতা (শ্রেণি ২)';h=`BMI = <b>${bn(String(r1(b)))}</b> কেজি/মি² — <b>${c}</b><div class="muted" style="font-size:12px">এশিয়া-প্যাসিফিক মানদণ্ড: <১৮.৫ কম, ১৮.৫–২২.৯ স্বাভাবিক, ২৩–২৪.৯ ঝুঁকি, ২৫–২৯.৯ স্থূলতা-১, ≥৩০ স্থূলতা-২</div>`}}
+ else if(CALC.tab==='bsa'){if(n('wt')>0&&n('ht')>0){h=`BSA (Mosteller) = <b>${bn(String(Math.round(Math.sqrt(n('wt')*n('ht')/3600)*100)/100))}</b> মি²`}}
+ else if(CALC.tab==='gfr'){const cr=n('cr'),age=n('age');if(cr>0&&age>0){const f=v.sex==='F',k=f?0.7:0.9,a=f?-0.241:-0.302;const e=142*Math.pow(Math.min(cr/k,1),a)*Math.pow(Math.max(cr/k,1),-1.2)*Math.pow(0.9938,age)*(f?1.012:1);
+   const st=e>=90?'G1 (স্বাভাবিক/উচ্চ)':e>=60?'G2 (সামান্য কম)':e>=45?'G3a (মৃদু-মাঝারি কম)':e>=30?'G3b (মাঝারি-গুরুতর কম)':e>=15?'G4 (গুরুতর কম)':'G5 (কিডনি ফেইলিউর)';
+   h=`eGFR (CKD-EPI 2021) = <b>${bn(String(Math.round(e)))}</b> মি.লি./মিনিট/১.৭৩ মি² — <b>${st}</b>`;
+   if(n('wt')>0){const cc=(140-age)*n('wt')/(72*cr)*(f?0.85:1);h+=`<div style="margin-top:6px">CrCl (Cockcroft-Gault) = <b>${bn(String(Math.round(cc)))}</b> মি.লি./মিনিট</div>`}
+   h+=`<div class="muted" style="font-size:12px">ওষুধের ডোজ সমন্বয়ে সাধারণত CrCl ব্যবহৃত হয়। ক্রিয়েটিনিন µmol/L হলে ৮৮.৪ দিয়ে ভাগ করে mg/dL করুন।</div>`}}
+ else if(CALC.tab==='map'){if(n('sys')>0&&n('dia')>0){const m=(n('sys')+2*n('dia'))/3;h=`MAP = <b>${bn(String(Math.round(m)))}</b> mmHg <span class="muted">(পালস প্রেসার ${bn(String(n('sys')-n('dia')))})</span>`}}
+ else if(CALC.tab==='fl'){if(n('wt')>0){const w=n('wt');const d=w<=10?w*100:w<=20?1000+(w-10)*50:1500+(w-20)*20;h=`রক্ষণাবেক্ষণ তরল (Holliday-Segar) = <b>${bn(String(Math.round(d)))}</b> মি.লি./দিন ≈ <b>${bn(String(r1(d/24)))}</b> মি.লি./ঘণ্টা<div class="muted" style="font-size:12px">শুধু রক্ষণাবেক্ষণ। পানিশূন্যতা/চলমান ক্ষতি আলাদা যোগ করতে হবে।</div>`}}
+ return h||'<span class="muted">ঘরগুলো পূরণ করুন…</span>'}
+function calcHTML(){return `<div class="chips sm" style="margin-bottom:8px">${CTABS.map(([k,l])=>`<button class="chip ${CALC.tab===k?'on':''}" data-act="calctab" data-v="${k}">${l}</button>`).join('')}</div>
+ ${CF[CALC.tab].map(([k,l])=>k==='sex'?`<label class="f">${l}</label><select id="cf_sex" data-in="calc" data-k="sex"><option value="M" ${CALC.v.sex!=='F'?'selected':''}>পুরুষ</option><option value="F" ${CALC.v.sex==='F'?'selected':''}>মহিলা</option></select>`:`<label class="f">${l}</label><input id="cf_${k}" data-in="calc" data-k="${k}" inputmode="decimal" value="${esc(CALC.v[k]||'')}">`).join('')}
+ <div class="pedres" id="calc_res" style="margin-top:12px">${calcOut()}</div>`}
+function openCalc(){const a=V.rxId?getAppt(V.rxId):null;if(a){if(a.wt&&!CALC.v.wt)CALC.v.wt=a.wt;if(a.age&&!CALC.v.age)CALC.v.age=a.age;if(a.gender==='Female')CALC.v.sex='F'}
+ modal(`<div class="mh"><b>ক্যালকুলেটর</b><button class="x" data-act="closepick">×</button></div><div id="calc_body">${calcHTML()}</div>`)}
+/* ---- গর্ভাবস্থা ---- */
+const PREG={};
+function pregOut(){const P=PREG;let h='';const today=todayISO();
+ if(P.lmp){const cyc=+P.cyc||28;const lmp=addDays(P.lmp,cyc-28),edd=addDays(lmp,280),ga=daysBetween(lmp,today),w=Math.floor(ga/7),d=ga%7;
+  const tri=ga<98?'১ম ট্রাইমেস্টার':ga<196?'২য় ট্রাইমেস্টার':'৩য় ট্রাইমেস্টার';
+  h+=`<div class="pedres"><div>LMP থেকে EDD: <b>${bn(fmtD(edd))}</b></div><div>আজকের গর্ভকাল: <b>${ga>=0&&ga<=300?bn(w)+' সপ্তাহ '+bn(d)+' দিন':'—'}</b> ${ga>=0&&ga<=300?'· '+tri:''}</div><div class="muted" style="font-size:12px">প্রসবের বাকি ${bn(daysBetween(today,edd))} দিন</div></div>`;
+  const ms=[['১ম ANC / কনফার্মেশন স্ক্যান',42,70],['ডেটিং/NT স্ক্যান (১১–১৩+৬ সপ্তাহ)',77,97],['অ্যানোমালি স্ক্যান (১৮–২২ সপ্তাহ)',126,154],['OGTT (২৪–২৮ সপ্তাহ)',168,196],['গ্রোথ স্ক্যান (২৮–৩২ সপ্তাহ)',196,224],['৩৬ সপ্তাহ — প্রসব-পরিকল্পনা',252,252],['EDD (৪০ সপ্তাহ)',280,280]];
+  h+=`<table class="pgt">${ms.map(([n,a,b])=>`<tr><td>${n}</td><td>${bn(fmtD(addDays(lmp,a)))}${b!==a?' – '+bn(fmtD(addDays(lmp,b))):''}</td></tr>`).join('')}</table>`;
+  if(V.rxId)h+=`<button class="btn pri sm" data-act="pregnote" style="margin-top:8px">প্রেসক্রিপশনের নোটে বসান</button>`}
+ if(P.scan&&P.sw!==''&&P.sw!==undefined){const g=(+P.sw)*7+(+P.sd||0),edd=addDays(P.scan,280-g),ga=g+daysBetween(P.scan,today);h+=`<div class="pedres"><b>USG অনুযায়ী</b><div>EDD: <b>${bn(fmtD(edd))}</b></div><div>আজকের গর্ভকাল: <b>${bn(Math.floor(ga/7))} সপ্তাহ ${bn(ga%7)} দিন</b></div></div>`}
+ return h||'<span class="muted">LMP-র তারিখ দিন…</span>'}
+function pregHTML(){const P=PREG;return `<label class="f">শেষ মাসিকের তারিখ (LMP)</label><input type="date" id="pg_lmp" data-in="preg" data-k="lmp" value="${esc(P.lmp||'')}"><label class="f">মাসিক চক্র (দিন, ডিফল্ট ২৮)</label><input id="pg_cyc" data-in="preg" data-k="cyc" inputmode="numeric" value="${esc(P.cyc||'')}" placeholder="28">
+ <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">USG দিয়ে হিসাব</summary><div class="g3" style="margin-top:6px"><div><label class="f">স্ক্যানের তারিখ</label><input type="date" data-in="preg" data-k="scan" value="${esc(P.scan||'')}"></div><div><label class="f">সপ্তাহ</label><input data-in="preg" data-k="sw" inputmode="numeric" value="${esc(P.sw||'')}"></div><div><label class="f">দিন</label><input data-in="preg" data-k="sd" inputmode="numeric" value="${esc(P.sd||'')}"></div></div></details>
+ <div id="preg_res" style="margin-top:10px">${pregOut()}</div>`}
+function openPreg(){const a=V.rxId?getAppt(V.rxId):null;const p=a?getPt(a.pid):null;if(p&&p.lmp&&!PREG.lmp)PREG.lmp=p.lmp;modal(`<div class="mh"><b>গর্ভাবস্থা ক্যালকুলেটর</b><button class="x" data-act="closepick">×</button></div><div id="preg_body">${pregHTML()}</div><div class="muted" style="font-size:12px;margin-top:6px">পরীক্ষার সময়সূচি সাধারণ নির্দেশিকা অনুযায়ী — রোগীভেদে বদলাতে পারে।</div>`)}
+/* ---- টিকা (EPI) ---- */
+const VAXG=[['জন্মের সময়',{d:0},[['bcg','BCG']]],['৬ সপ্তাহ',{w:6},[['p1','Penta-১'],['o1','OPV-১'],['c1','PCV-১'],['i1','IPV-১']]],['১০ সপ্তাহ',{w:10},[['p2','Penta-২'],['o2','OPV-২'],['c2','PCV-২']]],['১৪ সপ্তাহ',{w:14},[['p3','Penta-৩'],['o3','OPV-৩'],['c3','PCV-৩'],['i2','IPV-২']]],['৯ মাস',{m:9},[['mr1','MR-১ (হাম-রুবেলা)']]],['১৫ মাস',{m:15},[['mr2','MR-২'],['tcv','টাইফয়েড কনজুগেট (TCV)']]]];
+const VAXO=[['ঐচ্ছিক — ৬ সপ্তাহ / ১০ সপ্তাহ',{w:6},[['rv1','রোটা-১']]],['',{w:10},[['rv2','রোটা-২']]],['ঐচ্ছিক — ১২ মাস',{m:12},[['hav','হেপাটাইটিস A-১'],['var','চিকেনপক্স (Varicella)']]],['ঐচ্ছিক — ১৫ মাস',{m:15},[['mmr','MMR']]]];
+function vaxDue(dob,o){return o.d!==undefined?addDays(dob,o.d):o.w!==undefined?addDays(dob,o.w*7):addMonthsISO(dob,o.m)}
+let VAXPID=null;
+function vaxHTML(){const p=getPt(VAXPID);if(!p)return'';const given=p.vax||{};const today=todayISO();
+ let dob=p.dob;if(!dob){const ap=S.appts.filter(a=>a.pid===p.id).sort((a,b)=>b.date.localeCompare(a.date))[0];if(ap&&(ap.age||ap.months)){let d=addMonthsISO(ap.date,-((+ap.age||0)*12+(+ap.months||0)));dob=d}}
+ const row=(g)=>g[2].map(([k,n])=>{const due=dob?vaxDue(dob,g[1]):'';const done=given[k];const od=!done&&due&&due<today;const soon=!done&&due&&due>=today&&daysBetween(today,due)<=14;
+  return `<div class="vxr ${done?'done':od?'od':''}"><span class="grow"><b>${n}</b><br><small class="muted">${g[0]?esc(g[0])+' · ':''}${due?'নির্ধারিত: '+bn(fmtD(due)):''}${done?' · দেওয়া: '+bn(fmtD(done)):od?' · <b style="color:var(--bad)">সময় পার</b>':soon?' · <b style="color:var(--warn)">শীঘ্রই</b>':''}</small></span><button class="btn sm ${done?'go':''}" data-act="vaxtog" data-k="${k}">${done?'✓ দেওয়া':'দেওয়া হয়েছে'}</button></div>`}).join('');
+ return `<div class="muted" style="font-size:13px">${esc(p.name)}</div><label class="f">জন্ম তারিখ ${p.dob?'':'(বয়স থেকে আনুমানিক ধরা হয়েছে — সঠিকটা দিন)'}</label><input type="date" data-in="vaxdob" value="${dob||''}"><div style="margin-top:8px">${VAXG.map(row).join('')}</div><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">ঐচ্ছিক (সরকারি EPI-র বাইরে)</summary>${VAXO.map(row).join('')}</details><button class="btn sm" data-act="vaxcard" style="margin-top:8px">টিকা কার্ড প্রিভিউ/প্রিন্ট</button><div class="muted" style="font-size:12px;margin-top:8px">সরকারি EPI সূচি (সাধারণ): ৬/১০/১৪ সপ্তাহে Penta, OPV, PCV (+৬ ও ১৪ সপ্তাহে IPV); ৯ ও ১৫ মাসে MR; TCV ১৫ মাসে (সরকারি নির্দেশনা অনুযায়ী)। ১০–১৪ বছরের মেয়েদের HPV আলাদা। সূচি বদলাতে পারে — স্বাস্থ্য অধিদপ্তরের সর্বশেষ নির্দেশনার সাথে মিলিয়ে নিন।</div>`}
+/* ---- রোগ-ভিত্তিক প্যাকেজ ---- */
+const PKG=[
+ {n:'ভাইরাল জ্বর',cc:['জ্বর','গা ব্যথা'],dx:['Viral fever'],inv:[],adv:['প্রচুর পানি ও তরল খাবার খান','বিশ্রামে থাকুন','৩ দিনে জ্বর না কমলে বা অন্য উপসর্গ হলে আবার দেখাবেন'],meds:[['Paracetamol','500 mg','Tablet','1+1+1','খাবারের পরে','3','দিন','জ্বর থাকলে (৬ ঘণ্টা পরপর)']],fu:[3,'দিন']},
+ {n:'সর্দি-কাশি (উপরের শ্বাসনালি)',cc:['সর্দি','কাশি','গলাব্যথা'],dx:['Upper respiratory tract infection'],inv:[],adv:['কুসুম গরম পানির ভাপ নিন','ঠান্ডা পানীয় ও ধুলাবালি এড়িয়ে চলুন','লবণ-পানি দিয়ে গার্গল করুন'],meds:[['Fexofenadine','120 mg','Tablet','0+0+1','খাবারের পরে','5','দিন',''],['Montelukast','10 mg','Tablet','0+0+1','রাতে ঘুমানোর আগে','7','দিন',''],['Paracetamol','500 mg','Tablet','1+1+1','খাবারের পরে','3','দিন','জ্বর/ব্যথা হলে']],fu:[5,'দিন']},
+ {n:'গ্যাস্ট্রাইটিস / অম্বল',cc:['পেটে জ্বালা','অম্বল','বুক জ্বালা'],dx:['Gastritis / GERD'],inv:[],adv:['ঝাল, তেল-মশলা ও চা-কফি কম খান','অল্প অল্প করে বারবার খান','খাওয়ার পর ২ ঘণ্টা শুয়ে পড়বেন না','ধূমপান ও NSAID এড়িয়ে চলুন'],meds:[['Esomeprazole','20 mg','Tablet','1+0+1','খাবারের ৩০ মিনিট আগে','14','দিন',''],['Domperidone','10 mg','Tablet','1+1+1','খাবারের আগে','7','দিন','']],fu:[2,'সপ্তাহ']},
+ {n:'তীব্র ডায়রিয়া (প্রাপ্তবয়স্ক)',cc:['পাতলা পায়খানা','পেটে ব্যথা'],dx:['Acute watery diarrhoea'],inv:['Stool R/E (প্রয়োজনে)'],adv:['প্রচুর ওআরএস ও তরল খাবার খান','খাবার বন্ধ করবেন না','রক্ত/পানিশূন্যতা/তীব্র বমি হলে হাসপাতালে যান'],meds:[['Oral rehydration','','Sachet','প্রতি পাতলা পায়খানার পর ১ গ্লাস','','3','দিন','১ প্যাকেট ১ লিটার (৫ গ্লাস) পানিতে গুলে']],fu:[3,'দিন']},
+ {n:'মূত্রনালির সংক্রমণ (সরল UTI)',cc:['প্রস্রাবে জ্বালা','ঘনঘন প্রস্রাব'],dx:['Urinary tract infection'],inv:['Urine R/E','Urine C/S (প্রয়োজনে)'],adv:['প্রচুর পানি পান করুন','প্রস্রাব চেপে রাখবেন না','কালচার রিপোর্ট অনুযায়ী ওষুধ বদল লাগতে পারে'],meds:[['Nitrofurantoin','100 mg','Capsule','1+0+1','খাবারের সাথে','5','দিন',''],['Paracetamol','500 mg','Tablet','1+1+1','খাবারের পরে','3','দিন','ব্যথা/জ্বর হলে']],fu:[5,'দিন']},
+ {n:'টাইফয়েড (সন্দেহ)',cc:['জ্বর (কয়েক দিন)','মাথাব্যথা','পেটব্যথা'],dx:['Enteric fever (suspected)'],inv:['CBC','Blood culture (সম্ভব হলে)','Widal / Typhidot'],adv:['সিদ্ধ পানি ও সুষম নরম খাবার খান','ওষুধ কোর্স শেষ করুন','৩–৫ দিনে জ্বর না কমলে আবার দেখাবেন'],meds:[['Azithromycin','500 mg','Tablet','1+0+0','খাবারের পরে','7','দিন',''],['Paracetamol','500 mg','Tablet','1+1+1','খাবারের পরে','5','দিন','জ্বর হলে']],fu:[5,'দিন']},
+ {n:'টনসিলাইটিস / গলাব্যথা',cc:['গলাব্যথা','গিলতে কষ্ট','জ্বর'],dx:['Acute tonsillitis / pharyngitis'],inv:[],adv:['কুসুম গরম লবণ-পানির গার্গল করুন','ঠান্ডা খাবার এড়িয়ে চলুন'],meds:[['Amoxicillin','500 mg','Capsule','1+1+1','খাবারের পরে','7','দিন',''],['Paracetamol','500 mg','Tablet','1+1+1','খাবারের পরে','3','দিন','ব্যথা/জ্বর হলে']],fu:[5,'দিন']},
+ {n:'অ্যালার্জি / আর্টিকেরিয়া',cc:['চুলকানি','ত্বকে র‍্যাশ'],dx:['Allergic rhinitis / Urticaria'],inv:[],adv:['অ্যালার্জির কারণ (ধুলা, খাবার, ওষুধ) এড়িয়ে চলুন','শ্বাসকষ্ট বা মুখ ফুলে গেলে জরুরি বিভাগে যান'],meds:[['Levocetirizine','5 mg','Tablet','0+0+1','রাতে ঘুমানোর আগে','7','দিন','']],fu:[1,'সপ্তাহ']},
+ {n:'টেনশন-টাইপ মাথাব্যথা',cc:['মাথাব্যথা'],dx:['Tension-type headache'],inv:[],adv:['পর্যাপ্ত ঘুম ও পানি পান করুন','স্ক্রিন-টাইম কমান','দৃষ্টি পরীক্ষা করান'],meds:[['Paracetamol','500 mg','Tablet','1+1+1','খাবারের পরে','3','দিন','ব্যথা হলে']],fu:[1,'সপ্তাহ']},
+ {n:'কোমর/পিঠ ব্যথা (পেশির টান)',cc:['কোমর ব্যথা'],dx:['Mechanical low back pain / muscle spasm'],inv:[],adv:['ভারী জিনিস তোলা এড়িয়ে চলুন','গরম সেঁক দিন','শক্ত বিছানায় শোবেন'],meds:[['Aceclofenac','100 mg','Tablet','1+0+1','খাবারের পরে','5','দিন',''],['Tolperisone','150 mg','Tablet','1+0+1','খাবারের পরে','5','দিন',''],['Esomeprazole','20 mg','Tablet','1+0+0','খাবারের আগে','5','দিন','']],fu:[1,'সপ্তাহ']},
+ {n:'ঋতুস্রাবের ব্যথা',cc:['তলপেটে ব্যথা (মাসিকের সময়)'],dx:['Primary dysmenorrhoea'],inv:[],adv:['পেটে গরম সেঁক দিন','নিয়মিত হালকা ব্যায়াম করুন'],meds:[['Mefenamic acid','500 mg','Tablet','1+1+1','খাবারের পরে','3','দিন','ব্যথা হলে']],fu:[]},
+ {n:'কৃমি',cc:['পেটে ব্যথা','পায়ুপথে চুলকানি'],dx:['Intestinal helminthiasis'],inv:[],adv:['খাওয়ার আগে ও টয়লেটের পরে সাবানে হাত ধুবেন','নখ ছোট রাখুন','পরিবারের সবাই ওষুধ খেলে ভালো'],meds:[['Albendazole','400 mg','Tablet','১ টি একবার','রাতে ঘুমানোর আগে','1','দিন','২ সপ্তাহ পর আবার খেতে পারেন']],fu:[]},
+ {n:'স্ক্যাবিস',cc:['রাতে প্রচণ্ড চুলকানি'],dx:['Scabies'],inv:[],adv:['পরিবারের সবাইকে একসাথে চিকিৎসা নিতে হবে','কাপড়-বিছানার চাদর গরম পানিতে ধুয়ে রোদে শুকান','১ সপ্তাহ পর আবার একবার লাগাবেন'],meds:[['Permethrin','5%','Cream','একবার (১ সপ্তাহ পর আবার)','সারা শরীরে ঘাড় থেকে নিচ পর্যন্ত রাতে লাগিয়ে ৮–১২ ঘণ্টা পর গোসল','1','দিন',''],['Cetirizine','10 mg','Tablet','0+0+1','রাতে ঘুমানোর আগে','7','দিন','চুলকানি থাকলে']],fu:[1,'সপ্তাহ']},
+ {n:'দাদ / ছত্রাক সংক্রমণ',cc:['চামড়ায় চুলকানি ও গোলাকার দাগ'],dx:['Tinea (dermatophyte infection)'],inv:[],adv:['আক্রান্ত স্থান শুকনো রাখুন','ঢিলেঢালা সুতির কাপড় পরুন','তোয়ালে/কাপড় আলাদা রাখুন'],meds:[['Terbinafine','1%','Cream','দিনে ২ বার','আক্রান্ত স্থান ও চারপাশে লাগাবেন','14','দিন','']],fu:[2,'সপ্তাহ']},
+ {n:'ডেঙ্গু (সাপোর্টিভ চিকিৎসা)',cc:['জ্বর','শরীর ব্যথা','চোখের পিছনে ব্যথা'],dx:['Dengue fever (suspected)'],inv:['CBC (প্লেটলেট, HCT) — প্রতিদিন','NS1 / IgM'],adv:['শুধু প্যারাসিটামল খান — NSAID/অ্যাসপিরিন একদম নয়','প্রচুর তরল (ওআরএস, ডাবের পানি, স্যুপ) খান','পেটব্যথা, বারবার বমি, রক্তক্ষরণ, অতিরিক্ত দুর্বলতা হলে সাথে সাথে হাসপাতালে যান','প্রতিদিন CBC করে ডাক্তারকে দেখান'],meds:[['Paracetamol','500 mg','Tablet','1+1+1','খাবারের পরে','5','দিন','জ্বর হলে (৬ ঘণ্টা পরপর, দিনে ৪টির বেশি নয়)'],['Oral rehydration','','Sachet','প্রতি ঘণ্টায় ১ গ্লাস তরল','','5','দিন','']],fu:[1,'দিন']},
+ {n:'উচ্চ রক্তচাপ — জীবনযাপন পরামর্শ',cc:[],dx:['Hypertension'],inv:['Serum creatinine','Lipid profile','ECG','Urine R/E'],adv:['লবণ কম খান (দিনে ৫ গ্রামের কম)','নিয়মিত হাঁটুন (দিনে ৩০ মিনিট)','ওজন নিয়ন্ত্রণে রাখুন, ধূমপান বন্ধ করুন','নিয়মিত BP মাপুন ও লিখে রাখুন'],meds:[],fu:[2,'সপ্তাহ']},
+ {n:'ডায়াবেটিস — ফলো-আপ',cc:[],dx:['Type 2 diabetes mellitus'],inv:['FBS','2 hrs ABF','HbA1c','Serum creatinine','Urine R/E'],adv:['চিনি ও মিষ্টি জাতীয় খাবার কম খান','ভাত/রুটি পরিমিত খান, সবজি বেশি খান','প্রতিদিন ৩০–৪৫ মিনিট হাঁটুন','পায়ের যত্ন নিন, ক্ষত হলে দেরি না করে দেখান'],meds:[],fu:[1,'মাস']}
+];
+function pkgMed(spec){const [g,str,form,dose,tim,n,u,note]=spec;const gl=g.toLowerCase(),cat=medCat(form),ns=x=>(x||'').replace(/\s/g,'').toLowerCase();let hit=null;
+ for(const a of S.appts)for(const m of (a.rx.meds||[])){if((m.generic||'').toLowerCase().startsWith(gl)&&ns(m.strength)===ns(str)&&medCat(m.form)===cat&&!/\+/.test(m.generic||''))hit=m}
+ if(!hit){let c=MEDS_BUILTIN.filter(m=>(m.generic||'').toLowerCase().startsWith(gl)&&!/\+/.test(m.generic||'')&&ns(m.strength)===ns(str)&&medCat(m.form)===cat);
+  if(!c.length)c=MEDS_BUILTIN.filter(m=>(m.generic||'').toLowerCase().startsWith(gl)&&!/\+/.test(m.generic||'')&&medCat(m.form)===cat);
+  if(!c.length)c=MEDS_BUILTIN.filter(m=>(m.generic||'').toLowerCase().startsWith(gl)&&!/\+/.test(m.generic||''));
+  const cm=new Set(COMMON.map(x=>x.toLowerCase()));hit=c.find(m=>cm.has(m.brand.toLowerCase()))||c.sort((x,y)=>x.brand.length-y.brand.length)[0]||null}
+ return {brand:hit?hit.brand:g,strength:hit&&ns(hit.strength)===ns(str)?hit.strength:str,form:hit?hit.form:form,generic:hit?hit.generic:g,dose,timing:tim,n,u,note:note||''}}
+function applyPkg(i){const k=PKG[i],r=curRx();const add=(arr,list)=>list.forEach(t=>{if(t&&!arr.some(x=>x.t===t))arr.push({t,n:''})});
+ add(r.cc,k.cc);add(r.dx,k.dx);add(r.inv,k.inv);add(r.adv,k.adv);
+ k.meds.forEach(sp=>{const row=pkgMed(sp);if(!r.meds.some(m=>(m.generic||'').toLowerCase()===(row.generic||'').toLowerCase()))r.meds.push(row)});
+ if(k.fu&&k.fu.length&&!r.fu.n){r.fu.n=String(k.fu[0]);r.fu.u=k.fu[1]}
+ save();closeModal();drawRx();toast('"'+k.n+'" প্যাকেজ বসানো হয়েছে — রোগী অনুযায়ী যাচাই/বদলান')}
+function histMeds(a){const seen=new Map();S.appts.filter(x=>x.pid===a.pid&&x.id!==a.id).sort((x,y)=>y.date.localeCompare(x.date)).forEach(x=>(x.rx.meds||[]).forEach(m=>{const k=[m.brand,m.strength,m.form].join('|').toLowerCase();if(!seen.has(k))seen.set(k,{m,d:x.date})}));return [...seen.values()]}
+
+
+/* ================= STAGE D: ফি, হিসাব, ফলো-আপ, কিউ, চেম্বার, সার্চ ================= */
+const net=a=>Math.max(0,(+a.fee||0)-(+a.disc||0));
+const sumBy=(l,f)=>l.reduce((s,x)=>s+f(x),0);
+function feeFor(t){const f=S.settings.fees||{};return (f[t]!==undefined&&f[t]!=='')?(+f[t]||0):(+S.settings.fee||0)}
+function freeDays(){const d=S.settings.freeDays;return (d===undefined||d==='')?7:(+d||0)}
+function autoType(pid,dateISO){const v=S.appts.filter(a=>a.pid===pid&&a.status!=='cancel').sort((x,y)=>y.date.localeCompare(x.date))[0];
+  if(!v)return 'New';const fd=freeDays();if(fd>0&&daysBetween(v.date,dateISO)<=fd&&daysBetween(v.date,dateISO)>=0)return 'Free';return 'Old'}
+function waNum(p){let d=String(p||'').replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/\D/g,'');if(d.startsWith('880'))return d;if(d.startsWith('0'))return '88'+d;if(d.length===10&&d[0]==='1')return '880'+d;return d}
+function telNum(p){return String(p||'').replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/[^\d+]/g,'')}
+const REMIND_DEF='আসসালামু আলাইকুম {name}, {doctor}-এর চেম্বারে আপনার ফলো-আপ/অ্যাপয়েন্টমেন্টের তারিখ {date}। চেম্বার: {chamber}, সময়: {hours}। রিপোর্ট ও আগের প্রেসক্রিপশন সাথে আনবেন। ধন্যবাদ।';
+function remindMsg(a,dISO){const s=S.settings,c=chOf(a)||{};const t=s.remindTpl||REMIND_DEF;
+  return t.replace(/\{name\}/g,a.name).replace(/\{date\}/g,bn(fmtD(dISO||a.date))).replace(/\{doctor\}/g,s.doctor).replace(/\{chamber\}/g,c.name||s.chamber).replace(/\{hours\}/g,c.hours||s.hours).replace(/\{serial\}/g,bn(a.serial||''))}
+function commBtns(a,msg){const ph=a.phone||(getPt(a.pid)||{}).phone;if(!ph)return '<span class="muted" style="font-size:12px">ফোন নম্বর নেই</span>';
+  const m=encodeURIComponent(msg);return `<a class="btn sm go" href="tel:${telNum(ph)}">📞 কল</a><a class="btn sm" href="https://wa.me/${waNum(ph)}?text=${m}" target="_blank" rel="noopener">WhatsApp</a><a class="btn sm" href="sms:${telNum(ph)}?body=${m}">SMS</a>`}
+
+/* ---- ফলো-আপ ---- */
+function fuItems(){const last=new Map();S.appts.filter(a=>a.status!=='cancel').forEach(a=>{const o=last.get(a.pid);if(!o||a.date>o.date||(a.date===o.date&&a.serial>o.serial))last.set(a.pid,a)});
+  const out=[];last.forEach(a=>{const d=fuDate(a);if(d)out.push({a,d})});return out.sort((x,y)=>x.d.localeCompare(y.d))}
+function vFu(){const t=todayISO(),R=V.fuR||'week',all=fuItems();
+  const dd=x=>daysBetween(t,x.d);
+  const f=all.filter(x=>R==='today'?dd(x)===0:R==='week'?dd(x)>=0&&dd(x)<=7:R==='month'?dd(x)>=0&&dd(x)<=30:R==='over'?dd(x)<0&&dd(x)>=-60:true);
+  const chip=(k,l)=>`<button class="chip ${R===k?'on':''}" data-act="fur" data-v="${k}">${l} (${bn(all.filter(x=>k==='today'?dd(x)===0:k==='week'?dd(x)>=0&&dd(x)<=7:k==='month'?dd(x)>=0&&dd(x)<=30:k==='over'?dd(x)<0&&dd(x)>=-60:true).length)})</button>`;
+  const called=S.fuCalled||{};
+  return `<div class="card"><h3>ফলো-আপ তালিকা</h3><div class="chips">${chip('today','আজ')}${chip('week','৭ দিন')}${chip('month','৩০ দিন')}${chip('over','তারিখ পেরিয়েছে')}${chip('all','সব')}</div>
+  <p class="muted" style="font-size:13px;margin:8px 0 0">প্রতিটি রোগীর শেষ ভিজিটের Follow up অনুযায়ী তালিকা। পরে নতুন ভিজিট হয়ে গেলে পুরনোটা আর আসে না।</p></div>
+  ${f.map(x=>{const a=x.a,n=dd(x),key=a.pid+'|'+x.d,ok=called[key];
+   return `<div class="card" style="${ok?'opacity:.55':''}"><div class="ptbox"><div style="min-width:0"><div class="pn">${esc(a.name)}</div><div class="meta">আইডি ${bn(a.pid)}${a.phone?' · '+esc(a.phone):''} · শেষ ভিজিট ${bn(fmtD(a.date))}</div><div class="meta">রোগ: ${esc(a.rx.dx.map(d=>d.t).join(', ')||'—')}</div></div>
+   <div style="text-align:right"><b>${bn(fmtD(x.d))}</b><div class="meta" style="color:${n<0?'var(--bad)':n===0?'var(--ok,#0a7)':'inherit'}">${n===0?'আজ':n>0?bn(n)+' দিন পরে':bn(-n)+' দিন আগে'}</div></div></div>
+   <div class="row" style="margin-top:6px">${commBtns(a,remindMsg(a,x.d))}<button class="btn sm ${ok?'go':''}" data-act="fucall" data-k="${esc(key)}">${ok?'✓ জানানো হয়েছে':'জানানো হয়েছে'}</button><button class="btn sm" data-act="bookpt" data-id="${a.pid}">অ্যাপয়েন্টমেন্ট</button></div></div>`}).join('')||'<div class="card muted">এই সময়ে কোনো ফলো-আপ নেই। প্রেসক্রিপশনে "Follow up" দিলে এখানে আসবে।</div>'}
+  <details class="card" style="padding:8px 12px"><summary style="cursor:pointer;font-weight:700">রিমাইন্ডার মেসেজের ছাঁচ (এডিট করা যায়)</summary>
+  <textarea rows="4" data-in="remindtpl">${esc(S.settings.remindTpl||REMIND_DEF)}</textarea><div class="muted" style="font-size:12px">ব্যবহারযোগ্য: {name} {date} {doctor} {chamber} {hours} {serial}</div>
+  <button class="btn sm" data-act="remindreset" style="margin-top:6px">ডিফল্টে ফেরান</button></details>`}
+
+/* ---- হিসাব ---- */
+const EXCAT=['চেম্বার ভাড়া','স্টাফ বেতন','বিদ্যুৎ/ইন্টারনেট','ওষুধ/সরঞ্জাম','যাতায়াত/অন্যান্য'];
+function vAcc(){const m=V.accM||todayISO().slice(0,7),t=todayISO();
+  const L=S.appts.filter(a=>a.date.startsWith(m)&&a.status!=='cancel'),P=L.filter(a=>a.paid);
+  const inc=sumBy(P,net),disc=sumBy(L,a=>+a.disc||0);
+  const ex=(S.expenses||[]).filter(e=>e.date.startsWith(m)),exT=sumBy(ex,e=>+e.amt||0);
+  const dues=S.appts.filter(a=>!a.paid&&net(a)>0&&(a.status==='done'||a.status==='in')).sort((x,y)=>y.date.localeCompare(x.date));
+  const todayInc=sumBy(S.appts.filter(a=>a.date===t&&a.paid),net),todayEx=sumBy((S.expenses||[]).filter(e=>e.date===t),e=>+e.amt||0);
+  const days={};L.forEach(a=>{(days[a.date]=days[a.date]||{n:0,i:0,e:0});days[a.date].n++;if(a.paid)days[a.date].i+=net(a)});ex.forEach(e=>{(days[e.date]=days[e.date]||{n:0,i:0,e:0});days[e.date].e+=+e.amt||0});
+  const byType={};L.forEach(a=>{const k=a.type||'—';(byType[k]=byType[k]||{n:0,i:0});byType[k].n++;if(a.paid)byType[k].i+=net(a)});
+  const mn=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][+m.slice(5)-1];
+  return `<div class="card"><div class="row"><button class="btn" data-act="accm" data-d="-1">‹</button><b class="grow" style="text-align:center">${mn} ${bn(m.slice(0,4))}</b><button class="btn" data-act="accm" data-d="1">›</button></div>
+  <div class="stats" style="margin-top:8px"><div class="stat"><b>৳${bn(inc)}</b><span>আয় (আদায়)</span></div><div class="stat"><b>৳${bn(exT)}</b><span>খরচ</span></div><div class="stat"><b style="color:${inc-exT<0?'var(--bad)':'inherit'}">৳${bn(inc-exT)}</b><span>নিট</span></div><div class="stat"><b>${bn(L.length)}</b><span>রোগী</span></div></div>
+  <div class="muted" style="font-size:13px;margin-top:6px">মোট ছাড়/মওকুফ: ৳${bn(disc)} · আজ: আয় ৳${bn(todayInc)}, খরচ ৳${bn(todayEx)}</div>
+  ${Object.keys(byType).length?`<div class="muted" style="font-size:13px;margin-top:4px">ধরন অনুযায়ী: ${Object.entries(byType).map(([k,v])=>`${esc(k)} ${bn(v.n)} জন (৳${bn(v.i)})`).join(' · ')}</div>`:''}</div>
+  <div class="card"><h3>বকেয়া ফি (${bn(dues.length)}টি · ৳${bn(sumBy(dues,net))})</h3>
+  ${dues.slice(0,40).map(a=>`<div class="row" style="padding:5px 0;border-top:1px dashed var(--line)"><span class="grow">${esc(a.name)} <span class="muted">${bn(fmtD(a.date))}</span></span><b>৳${bn(net(a))}</b><button class="btn sm go" data-act="paynow" data-id="${a.id}">পরিশোধ</button></div>`).join('')||'<div class="muted">কোনো বকেয়া নেই।</div>'}</div>
+  <div class="card"><h3>খরচ যোগ করুন</h3>
+  <div class="g2"><div><label class="f">তারিখ</label><input type="date" id="ex_date" value="${t}"></div><div><label class="f">ধরন</label><select id="ex_cat">${EXCAT.map(c=>`<option>${c}</option>`).join('')}</select></div></div>
+  <div class="g2"><div><label class="f">পরিমাণ (৳)</label><input id="ex_amt" inputmode="numeric"></div><div><label class="f">নোট</label><input id="ex_note"></div></div>
+  <button class="btn pri" style="margin-top:8px" data-act="exadd">যোগ করুন</button>
+  ${ex.length?`<div class="lbl" style="margin-top:10px">এই মাসের খরচ</div>`+ex.slice().sort((x,y)=>y.date.localeCompare(x.date)).map(e=>`<div class="row" style="padding:4px 0;border-top:1px dashed var(--line)"><span class="grow">${bn(fmtD(e.date))} · ${esc(e.cat)}${e.note?' · '+esc(e.note):''}</span><b>৳${bn(e.amt)}</b><button class="btn sm bad" data-act="exdel" data-id="${e.id}">×</button></div>`).join(''):''}</div>
+  <div class="card"><h3>দিন অনুযায়ী</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left"><th>তারিখ</th><th>রোগী</th><th>আয়</th><th>খরচ</th></tr>
+  ${Object.keys(days).sort().reverse().map(d=>`<tr style="border-top:1px solid var(--line)"><td>${bn(fmtD(d))}</td><td>${bn(days[d].n)}</td><td>৳${bn(days[d].i)}</td><td>৳${bn(days[d].e)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">এই মাসে কোনো তথ্য নেই</td></tr>'}</table></div></div>`}
+
+/* ---- সিরিয়াল স্ক্রিন ---- */
+function drawQueue(){const l=dayAppts().filter(a=>!['cancel','absent'].includes(a.status)),cur=l.find(a=>a.status==='in'),nx=l.filter(a=>a.status==='appointed'),dn=l.filter(a=>a.status==='done').length;
+  V.queue=true;$('#view').classList.add('open');
+  $('#view').innerHTML=`<div class="wrap" style="text-align:center"><div class="vbar"><b>সিরিয়াল স্ক্রিন — ${bn(fmtD(V.date))}</b><div class="row"><button class="btn" data-act="qclose">বন্ধ</button></div></div>
+  <div class="card"><div class="muted">এখন চলছে</div><div class="qbig">${cur?bn(cur.serial):'—'}</div></div>
+  <div class="card"><div class="muted">পরবর্তী সিরিয়াল</div><div class="qmid">${nx.slice(0,3).map(a=>bn(a.serial)).join(' · ')||'—'}</div><div class="muted" style="margin-top:6px">অপেক্ষমান ${bn(nx.length)} জন · দেখা হয়েছে ${bn(dn)} জন</div></div>
+  <button class="btn go" style="font-size:20px;padding:14px 28px;margin-top:8px" data-act="qnext">পরবর্তী রোগী →</button>
+  <p class="muted" style="font-size:12px">গোপনীয়তার জন্য শুধু সিরিয়াল নম্বর দেখানো হয়। এই স্ক্রিন শুধু এই ডিভাইসে চলে।</p></div>`}
+
+/* ---- সার্চ ---- */
+function ptHay(p){const v=S.appts.filter(a=>a.pid===p.id);const parts=[p.name,p.phone,p.id,p.allergy];
+  v.forEach(a=>{const r=a.rx||{};['dx','cc'].forEach(k=>(r[k]||[]).forEach(i=>parts.push(i.t)));(r.meds||[]).forEach(m=>{parts.push(m.brand,m.generic)})});
+  return parts.filter(Boolean).join(' ').toLowerCase()}
+
+/* ---- একাধিক চেম্বার ---- */
+function chOf(a){const i=(a&&a.ch)||0;if(!i)return null;const c=(S.settings.chambers||[])[i-1];if(!c)return null;const o={};['chamber','address','hours','phone'].forEach(k=>{if(c[k])o[k]=c[k]});if(c.name)o.chamber=c.name;delete o.name;return o}
+function chSel(){const cs=S.settings.chambers||[];if(!cs.length)return '';
+  return `<div class="bar"><span class="muted">চেম্বার:</span><select data-in="curch">${[S.settings.chamber].concat(cs.map((c,i)=>c.name||('চেম্বার '+(i+2)))).map((n,i)=>`<option value="${i}" ${(S.curCh||0)===i?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`}
+function feeChCard(){const s=S.settings,f=s.fees||{},cs=s.chambers||[];
+  return `<div class="card"><h3>ফি-এর ধরন (বুকিং-এ নিজে থেকে বসবে)</h3>
+  <div class="g2">${['New','Old','Report','Free'].map(k=>`<div><label class="f">${{New:'নতুন রোগী',Old:'পুরনো রোগী',Report:'রিপোর্ট দেখানো',Free:'ফ্রি ফলো-আপ'}[k]} (৳)</label><input inputmode="numeric" data-in="feet" data-k="${k}" value="${esc(f[k]!==undefined?f[k]:(k==='Free'?0:s.fee))}"></div>`).join('')}</div>
+  <label class="f">আগের ভিজিটের কত দিনের মধ্যে ফলো-আপ ফ্রি (০ দিলে বন্ধ)</label><input inputmode="numeric" data-in="set" data-k="freeDays" value="${esc(s.freeDays===undefined?7:s.freeDays)}"></div>
+  <div class="card"><h3>একাধিক চেম্বার</h3><p class="muted" style="margin-top:0;font-size:13px">উপরের তথ্য "প্রধান চেম্বার"। অন্য চেম্বার যোগ করলে অ্যাপয়েন্টমেন্ট ট্যাবে চেম্বার বেছে নেওয়া যাবে; সিরিয়াল ও প্রিন্টের ঠিকানা/সময় চেম্বার অনুযায়ী আলাদা হবে।</p>
+  ${cs.map((c,i)=>`<div style="border-top:1px dashed var(--line);padding-top:6px;margin-top:6px"><b>চেম্বার ${bn(i+2)}</b>${[['name','নাম'],['address','ঠিকানা'],['hours','সময়'],['phone','ফোন']].map(([k,l])=>`<label class="f">${l}</label><input data-in="chf" data-i="${i}" data-k="${k}" value="${esc(c[k]||'')}">`).join('')}<button class="btn sm bad" style="margin-top:6px" data-act="chdel" data-i="${i}">মুছুন</button></div>`).join('')}
+  <button class="btn" style="margin-top:8px" data-act="chadd">+ চেম্বার যোগ করুন</button></div>`}
+['rxHTML','tokenHTML','docPage'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(a,...r){const c=chOf(a);if(!c)return f.call(this,a,...r);const st=S.settings,o={};Object.keys(c).forEach(k=>o[k]=st[k]);Object.assign(st,c);try{return f.call(this,a,...r)}finally{Object.assign(st,o)}}});
+function vTools(){return `<div class="card"><h3>টুলস</h3><div class="toolgrid">
+ <button class="tool" data-act="calc"><span>🧮</span>ক্যালকুলেটর<small>BMI, BSA, eGFR, MAP, তরল</small></button>
+ <button class="tool" data-act="preg"><span>🤰</span>গর্ভাবস্থা<small>EDD, গর্ভকাল, স্ক্যানের সময়</small></button>
+ <button class="tool" data-act="vaxpick"><span>💉</span>টিকার সূচি<small>EPI, কোন টিকা বাকি</small></button>
+ ${TOOLS_EXTRA}
+ </div></div>`}
+
+/* ================= STAGE E: হোয়াটসঅ্যাপ/এসএমএস, দাম ================= */
+const pk=m=>[m.brand,m.strength,m.form].join('|').toLowerCase();
+function rxText(a){const s=S.settings,r=fixRx(a.rx),c=chOf(a)||{},L=[];
+  L.push((s.doctor||'')+(s.degree?' ('+s.degree+')':''));L.push(c.chamber||s.chamber);
+  L.push('রোগী: '+a.name+(a.age?', '+bn(a.age)+' বছর':'')+' | তারিখ: '+bn(fmtD(a.date)));
+  if(r.dx.length)L.push('রোগনির্ণয়: '+r.dx.map(x=>x.t).join(', '));
+  if(r.meds.length){L.push('');L.push('ওষুধ:');r.meds.forEach((m,i)=>L.push(bn(i+1)+'. '+plainName(m)+' — '+bn(m.dose)+(m.timing?' ('+m.timing+')':'')+(durText(m)?' — '+durText(m):'')+(m.note?' — '+m.note:'')))}
+  if(r.inv.length){L.push('');L.push('পরীক্ষা: '+r.inv.map(x=>x.t).join(', '))}
+  if(r.adv.length){L.push('');L.push('পরামর্শ: '+r.adv.map(x=>x.t).join('; '))}
+  const fd=fuDate(a);if(fd){L.push('');L.push('পরবর্তী সাক্ষাৎ (ফলো-আপ): '+bn(fmtD(fd)))}
+  if(r.note)L.push(r.note);
+  L.push('');L.push('— '+(c.phone||s.phone||''));return L.join('\n').trim()}
+function sendModal(a,title,msg){
+  modal(`<div class="mh"><b>${title}</b><button class="x" data-act="close">×</button></div>
+  <label class="f">মোবাইল নম্বর</label><input id="s_ph" inputmode="tel" value="${esc(a.phone||(getPt(a.pid)||{}).phone||'')}" placeholder="01XXXXXXXXX">
+  <label class="f">মেসেজ (এডিট করা যাবে)</label><textarea id="s_msg" rows="9">${esc(msg)}</textarea>
+  <div class="row" style="margin-top:10px"><button class="btn go" data-act="sendwa">WhatsApp</button><button class="btn" data-act="sendsms">SMS</button><button class="btn" data-act="sendcopy">কপি</button>${title.indexOf('প্রেসক্রিপশন')>=0?`<button class="btn info" data-act="sendpdf" data-id="${a.id}">PDF বানিয়ে শেয়ার</button>`:''}</div>
+  <p class="muted" style="font-size:12px;margin:8px 0 0">মোবাইল নম্বর ছাড়া WhatsApp খুললে নিজে কন্টাক্ট বেছে নিতে পারবেন।</p>`)}
+
+let TOOLS_EXTRA=`<button class="tool" data-act="queue"><span>📺</span>সিরিয়াল স্ক্রিন<small>এখন চলছে / পরবর্তী</small></button>`;
+
+/* ================= ডকুমেন্ট: টেস্ট স্লিপ, সার্টিফিকেট, রেফারেল, টিকা কার্ড ================= */
+const DOC={lang:'en'};
+function docPage(a,title,inner){const s=S.settings,sex=a.gender==='Male'?'Male':a.gender==='Female'?'Female':'Other',st=curStyle()==='min'?'mint':curStyle();
+ return `<div class="rx a4 t-${st} docx">
+  <div class="hd"><div><div class="dn">${esc(s.doctor)}</div><div class="dg">${esc(s.degree)}</div><div class="sm">${esc(s.spec)}${s.reg?' · '+esc(s.reg):''}</div>${s.phone?`<div class="sm">${esc(s.phone)}</div>`:''}<div class="sm">${esc(s.address)}</div></div>
+   <div class="hd-r"><b>${esc(s.chamber)}</b><div>Date: <b style="display:inline;font-size:1em;color:inherit">${fmtD(a.date)}</b></div><div class="sm">${esc(s.hours)}</div></div></div>
+  <div class="pw box"><div class="bh">PATIENT INFORMATION</div><div class="pi"><div><span>নাম</span><b>${esc(a.name)}</b></div><div><span>বয়স</span><b>${esc(ageText(a,true))}${a.wt?' · '+esc(a.wt)+' kg':''}</b></div><div><span>লিঙ্গ</span><b>${sex}</b></div><div><span>মোবাইল</span><b>${esc(a.phone||'-')}</b></div><div><span>PATIENT ID</span><b>${esc(a.pid)} · SL ${a.serial}</b></div></div></div>
+  <div class="docb"><div class="doct">${title}</div>${inner}
+   <div class="sgn">${s.sigShow!==false&&s.sig?`<img src="${s.sig}" alt="">`:'<div style="height:44px"></div>'}<div class="ln">${esc(s.doctor)}</div><small>${esc(s.degree)}</small></div></div>
+  <div class="ftr"><span><b>${esc(s.chamber)}</b></span><span>Patient ID: ${esc(a.pid)}</span></div></div>`}
+const heShe=a=>a.gender==='Female'?['She','her','she']:['He','his','he'];
+function ageWord(a,en){return en?(a.age?a.age+' years':'')+(a.months?(a.age?' ':'')+a.months+' months':''):ageText(a)}
+function docBuild(a,kind){const D=DOC,en=D.lang!=='bn',r=fixRx(a.rx),s=S.settings,hs=heShe(a),dxs=D.dx!==undefined?D.dx:r.dx.map(x=>x.t).join(', ');
+ const dt=x=>en?fmtD(x):bn(fmtD(x)),nm=`<b>${esc(a.name)}</b>`;
+ if(kind==='test'){const items=(D.tests||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  return docPage(a,'Investigation Request',`<div style="margin:6px 0 10px">Please advise the following investigation(s):</div><ol class="docl">${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${D.dx?`<div style="margin-top:10px"><b>Clinical note / Diagnosis:</b> ${esc(dxs)}</div>`:''}`)}
+ if(kind==='cert'){const n=+D.days||0,from=D.from||a.date,to=addDays(from,Math.max(n-1,0));
+  const tx=en?`This is to certify that ${nm}, ${esc(ageWord(a,true))}${a.age||a.months?' old':''}, attended my chamber on <b>${dt(a.date)}</b> and was examined by me. ${hs[0]} is suffering from <b>${esc(dxs||'—')}</b>.<br><br>In my opinion, ${hs[2]} requires rest for <b>${n} day${n>1?'s':''}</b> from <b>${dt(from)}</b> to <b>${dt(to)}</b>.${D.remark?'<br><br>'+esc(D.remark):''}`
+   :`এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, ${nm}, বয়স ${esc(ageText(a))}, <b>${dt(a.date)}</b> তারিখে আমার চেম্বারে এসে পরীক্ষা করান। তিনি <b>${esc(dxs||'—')}</b> রোগে ভুগছেন।<br><br>আমার মতে, তাঁর <b>${dt(from)}</b> থেকে <b>${dt(to)}</b> পর্যন্ত মোট <b>${bn(n)} দিন</b> বিশ্রাম প্রয়োজন।${D.remark?'<br><br>'+esc(D.remark):''}`;
+  return docPage(a,en?'Medical Certificate':'মেডিকেল সার্টিফিকেট',`<div class="docp">${tx}</div>`)}
+ if(kind==='fit'){const from=D.from||a.date;
+  const tx=en?`This is to certify that ${nm}, ${esc(ageWord(a,true))}${a.age||a.months?' old':''}, was examined by me on <b>${dt(a.date)}</b>. ${hs[0]} is found to be physically and mentally fit${D.purpose?' <b>'+esc(D.purpose)+'</b>':''} with effect from <b>${dt(from)}</b>.${D.remark?'<br><br>'+esc(D.remark):''}`
+   :`এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, ${nm}, বয়স ${esc(ageText(a))}, <b>${dt(a.date)}</b> তারিখে আমার দ্বারা পরীক্ষিত হয়েছেন। তিনি শারীরিক ও মানসিকভাবে সুস্থ${D.purpose?' এবং <b>'+esc(D.purpose)+'</b> উপযুক্ত':''} বলে <b>${dt(from)}</b> তারিখ থেকে গণ্য।${D.remark?'<br><br>'+esc(D.remark):''}`;
+  return docPage(a,en?'Fitness Certificate':'সুস্থতার সনদ (ফিটনেস সার্টিফিকেট)',`<div class="docp">${tx}</div>`)}
+ if(kind==='ref'){const meds=r.meds.map(m=>`${esc(fAbbr(m.form))} ${esc(m.brand)} ${esc(m.strength||'')} — ${esc(m.dose)} ${esc(m.timing)} ${esc(durText(m,true))}`);
+  const find=[...r.cc.map(x=>x.t),...r.oe.map(x=>x.t+(x.n?': '+x.n:''))].join('; ');
+  return docPage(a,'Referral Letter',`<div class="docp"><div><b>To,</b><br>${esc(D.to||'Dr. ____________________')}${D.dept?'<br>'+esc(D.dept):''}</div><div style="margin-top:10px">Dear Doctor,<br>Kindly see and manage the above-named patient.</div>
+   <div style="margin-top:8px"><b>Provisional diagnosis:</b> ${esc(dxs||'—')}</div>${find?`<div style="margin-top:6px"><b>Presenting complaints / findings:</b> ${esc(find)}</div>`:''}${meds.length?`<div style="margin-top:6px"><b>Treatment given:</b><ul class="docl">${meds.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+   <div style="margin-top:6px"><b>Reason for referral:</b> ${esc(D.reason||'For further evaluation and management')}</div><div style="margin-top:12px">Thank you.</div></div>`)}
+ if(kind==='vax'){const p=getPt(a.pid)||{},g=p.vax||{};let dob=p.dob||'';
+  const rows=VAXG.concat(VAXO).flatMap(gr=>gr[2].map(([k,n])=>`<tr><td>${esc(n)}</td><td>${esc(gr[0]||'')}</td><td>${dob?fmtD(vaxDue(dob,gr[1])):''}</td><td>${g[k]?fmtD(g[k]):''}</td></tr>`)).join('');
+  return docPage(a,'Vaccination Card',`${dob?`<div style="margin-bottom:8px">Date of birth: <b>${fmtD(dob)}</b></div>`:''}<table class="vct"><thead><tr><th>Vaccine</th><th>Age</th><th>Due</th><th>Given on</th></tr></thead><tbody>${rows}</tbody></table>`)}
+ return''}
+function showDoc(a,kind,name){const html=docBuild(a,kind);V.docHtml=html;V.docName=name+'_'+a.pid+'_'+a.date;V.docApp=a.id;
+ $('#view').classList.add('open');
+ $('#view').innerHTML=`<div class="wrap"><div class="vbar"><b>ডকুমেন্ট প্রিভিউ</b><div class="row"><button class="btn go" data-act="docprint">প্রিন্ট</button><button class="btn info" data-act="docpdf">PDF</button><button class="btn info" data-act="docpng">PNG</button><button class="btn" data-act="docback">বন্ধ</button></div></div><div class="paper-wrap"><div id="pzo"><div id="pz" style="transform-origin:0 0">${html}</div></div></div></div>`;fitPreview();$('#view').scrollTop=0}
+function docForm(kind){const a=getAppt(V.rxId||V.docApp),r=fixRx(a.rx);DOC.kind=kind;const D=DOC;
+ if(kind==='test'&&D.tests===undefined)D.tests='';
+ if(kind==='test')D.tests=r.inv.map(x=>x.t).join('\n');
+ if(kind==='ref'){D.dx=r.dx.map(x=>x.t).join(', ')}else D.dx=r.dx.map(x=>x.t).join(', ');
+ D.from=a.date;if(D.days===undefined)D.days='3';
+ const f=(id,l,v,t)=>`<label class="f">${l}</label>${t==='ta'?`<textarea id="${id}" rows="4" data-in="docf" data-k="${id.slice(3)}">${esc(v||'')}</textarea>`:`<input id="${id}" data-in="docf" data-k="${id.slice(3)}" value="${esc(v||'')}" ${t==='date'?'type="date"':''}>`}`;
+ const langRow=['cert','fit'].includes(kind)?`<div class="chips sm" style="margin-bottom:6px"><button class="chip ${D.lang!=='bn'?'on':''}" data-act="doclang" data-v="en">English</button><button class="chip ${D.lang==='bn'?'on':''}" data-act="doclang" data-v="bn">বাংলা</button></div>`:'';
+ let h='';
+ if(kind==='test')h=f('df_tests','পরীক্ষার তালিকা (প্রতি লাইনে একটি) — "Investigations" থেকে নেওয়া হয়েছে',D.tests,'ta')+f('df_dx','ক্লিনিক্যাল নোট/রোগনির্ণয় (ঐচ্ছিক)',D.dx);
+ if(kind==='cert')h=f('df_dx','রোগ/অবস্থা',D.dx)+f('df_days','বিশ্রামের দিন',D.days)+f('df_from','শুরুর তারিখ',D.from,'date')+f('df_remark','অতিরিক্ত মন্তব্য (ঐচ্ছিক)',D.remark);
+ if(kind==='fit')h=f('df_from','যে তারিখ থেকে',D.from,'date')+f('df_purpose','কীসের জন্য (যেমন: to resume duty / to attend school)',D.purpose)+f('df_remark','মন্তব্য (ঐচ্ছিক)',D.remark);
+ if(kind==='ref')h=f('df_to','কার কাছে (ডাক্তার/হাসপাতাল)',D.to)+f('df_dept','বিভাগ',D.dept)+f('df_dx','প্রাথমিক রোগনির্ণয়',D.dx)+f('df_reason','রেফারেলের কারণ',D.reason);
+ modal(`<div class="mh"><b>${({test:'টেস্ট অর্ডার স্লিপ',cert:'মেডিকেল সার্টিফিকেট',fit:'ফিটনেস সার্টিফিকেট',ref:'রেফারেল লেটার'})[kind]}</b><button class="x" data-act="closepick">×</button></div>${langRow}${h}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="docgo">প্রিভিউ</button><button class="btn" data-act="closepick">বন্ধ</button></div>`)}
 let ME=null;
 function openMedEdit(i){
   PEDST.standalone=false;ME=i;const m=curRx().meds[i];
@@ -691,6 +1123,7 @@ function openMedEdit(i){
   <label class="f">ওষুধের নাম</label><div class="g2"><input data-in="me" data-k="brand" value="${esc(m.brand)}"><input data-in="me" data-k="strength" value="${esc(m.strength||'')}" placeholder="শক্তি"></div>
   <div style="margin-top:6px"><input data-in="me" data-k="generic" value="${esc(m.generic||'')}" placeholder="জেনেরিক"></div>
   <label class="f">ধরন (Tab / Cap / Syp / Inj ...)</label><div class="chips">${[...new Set([m.form,...QUICKFORMS])].filter(Boolean).map(f=>`<button class="chip ${m.form===f?'on':''}" data-act="meform" data-v="${esc(f)}">${esc(fAbbr(f))}</button>`).join('')}</div>
+  ${alertsHTML(rxAlerts(curRx(),getPt(getAppt(V.rxId).pid)).filter(x=>x.idx.includes(i)),'এই ওষুধের সতর্কতা')}
   ${isChild(getAppt(V.rxId))?pedBox(m,getAppt(V.rxId)):''}
   ${doseBuilder(m)}
   <label class="f">${({tc:'ডোজ (নিজে লিখতে পারেন: সকাল+দুপুর+রাত)',syr:'ডোজ (নিজে লিখতে পারেন)',inj:'পরিমাণ ও ব্যবধান (নিজে লিখতে পারেন)',top:'কতবার (নিজে লিখতে পারেন)',shampoo:'কতবার (নিজে লিখতে পারেন)',drop:'কতবার (নিজে লিখতে পারেন)'})[medCat(m.form)]||'ডোজ (সকাল+দুপুর+রাত)'}</label><input id="me_dose" data-in="me" data-k="dose" value="${esc(m.dose)}">
@@ -701,7 +1134,7 @@ function openMedEdit(i){
   <label class="f">অতিরিক্ত নির্দেশনা</label><input data-in="me" data-k="note" value="${esc(m.note||'')}" placeholder="যেমন: জ্বর হলে"><div class="chips sm" style="margin-top:6px">${['জ্বর থাকলে','ব্যথা থাকলে','প্রয়োজনে','ঘুমানোর আগে','বেশি করে পানি পান করবেন','দুধ/চা এড়িয়ে চলুন'].map(v=>`<button class="chip" data-act="menote" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>
   <div style="margin-top:12px"><button class="btn pri" data-act="medone">সম্পন্ন</button></div>`);
 }
-function addMed(m){const r=curRx();const row={brand:m.brand,strength:m.strength||'',form:m.form||'Tablet',generic:m.generic||'',dose:'1+0+1',timing:'খাবারের পরে',n:'7',u:'দিন',note:''};const cd=catDefaults(row.form);if(cd)Object.assign(row,cd);const d=(S.medDef||{})[medKey(row)];if(d)Object.assign(row,d);r.meds.push(row);save();closeModal();drawRx()}
+function addMed(m){const r=curRx();const row={brand:m.brand,strength:m.strength||'',form:m.form||'Tablet',generic:m.generic||'',dose:'1+0+1',timing:'খাবারের পরে',n:'7',u:'দিন',note:''};const cd=catDefaults(row.form);if(cd)Object.assign(row,cd);const d=(S.medDef||{})[medKey(row)];if(d)Object.assign(row,d);r.meds.push(row);save();closeModal();drawRx();{const al=rxAlerts(r,getPt(getAppt(V.rxId).pid)).filter(x=>x.idx.includes(r.meds.length-1));if(al.length)toast('⚠ '+al[0].txt.slice(0,90))}}
 
 
 /* ================= রিপোর্ট / আগের প্রেসক্রিপশনের ছবি (IndexedDB) ================= */
@@ -848,11 +1281,11 @@ function pdfDialog(){
   </div>
   <p class="muted" style="font-size:13px;margin-bottom:0">ফোনে সেভ না হলে এই ফাইলটি (index.html) ফোনের Chrome ব্রাউজারে খুলে আবার চেষ্টা করুন। Claude অ্যাপের ভেতরের ভিউয়ারে ডাউনলোড আটকে যেতে পারে।</p>`);
 }
-async function makePDF(a,paper){
+async function makePDF(a,paper,ov){
   toast('PDF তৈরি হচ্ছে…');
   try{
     const a4=paper==='a4',wPx=a4?794:paper==='58'?210:302,sc=a4?2:3;
-    const c=await renderToCanvas(rxHTML(a,paper),wPx,sc);
+    const c=await renderToCanvas(ov?ov.html:rxHTML(a,paper),wPx,sc);
     let pages=[];
     if(a4){
       const W=595.28,H=841.89,pagePx=Math.floor(c.width*H/W);
@@ -862,12 +1295,12 @@ async function makePDF(a,paper){
       const W=(paper==='58'?58:80)*2.8346,Hh=c.height*W/c.width;
       pages=[{w:W,h:Hh,ih:Hh,px:c.width,py:c.height,jpg:jpgBytes(c)}];
     }
-    const blob=buildPDF(pages),name='Rx_'+a.pid+'_'+a.date+'.pdf';
+    const blob=buildPDF(pages),name=ov?ov.name+'.pdf':'Rx_'+a.pid+'_'+a.date+'.pdf';
     window._pdf={blob,name,url:URL.createObjectURL(blob),imgs:pages.map(p=>URL.createObjectURL(new Blob([p.jpg],{type:'image/jpeg'})))};
     pdfDialog();
     pdfDownload();
   }catch(e){
-    toast('সরাসরি PDF হয়নি — প্রিন্ট ডায়ালগে "Save as PDF" বেছে নিন');doPrint(rxHTML(a,paper),paper==='a4'?'a4':paper);
+    toast('সরাসরি PDF হয়নি — প্রিন্ট ডায়ালগে "Save as PDF" বেছে নিন');doPrint(ov?ov.html:rxHTML(a,paper),paper==='a4'?'a4':paper);
   }
 }
 function openPreview(id){
@@ -884,7 +1317,7 @@ function drawPreview(){
   const paper=V.paper||S.settings.paper;
   $('#view').innerHTML=`<div class="wrap"><div class="vbar"><b>প্রিভিউ</b><div class="row">
    ${paperSel(paper,'paper')}${paper==='a4'?styleSel():''}
-   <button class="btn go" data-act="doprint">প্রিন্ট</button><button class="btn info" data-act="dopdf">PDF</button><button class="btn info" data-act="dopng">PNG</button><button class="btn warn" data-act="backedit" data-id="${a.id}">এডিট</button><button class="btn" data-act="closeview">বন্ধ</button></div></div>
+   <button class="btn go" data-act="doprint">প্রিন্ট</button><button class="btn info" data-act="dopdf">PDF</button><button class="btn info" data-act="dopng">PNG</button><button class="btn" data-act="rxsend">📤 পাঠান</button><button class="btn warn" data-act="backedit" data-id="${a.id}">এডিট</button><button class="btn" data-act="closeview">বন্ধ</button></div></div>
    <div class="paper-wrap"><div id="pzo"><div id="pz" style="transform-origin:0 0">${rxHTML(a,paper)}</div></div></div></div>`;
   fitPreview();
 }
@@ -966,8 +1399,8 @@ const ACT={
    if(!p){pid=String(++S.counter);p={id:pid,name:f.name,gender:f.gender,age:f.age,phone:f.phone,wt:f.wt};S.patients.push(p)}
    else{pid=p.id;Object.assign(p,{name:f.name,gender:f.gender,age:f.age||p.age,phone:f.phone||p.phone,wt:f.wt||p.wt})}
    if(id){const a=getAppt(id);Object.assign(a,f,{pid})}
-   else{const serial=Math.max(0,...S.appts.filter(a=>a.date===f.date).map(a=>a.serial))+1;
-     S.appts.push({id:uid(),serial,pid,...f,paid:false,status:'appointed',rx:newRx()});V.date=f.date}
+   else{const serial=Math.max(0,...S.appts.filter(a=>a.date===f.date&&(a.ch||0)===(S.curCh||0)).map(a=>a.serial))+1;
+     S.appts.push({id:uid(),serial,pid,...f,paid:f.fee===0,ch:S.curCh||0,status:'appointed',rx:newRx()});V.date=f.date}
    save();closeModal();render();toast(id?'সংরক্ষিত হয়েছে':'অ্যাপয়েন্টমেন্ট নেওয়া হয়েছে')},
  fee(b){const a=getAppt(b.dataset.id);a.paid=!a.paid;save();render()},
  token(b){doPrint(tokenHTML(getAppt(b.dataset.id),S.settings.paper),S.settings.paper)},
@@ -1015,6 +1448,49 @@ const ACT={
   save();toast('ডোজ বসানো হয়েছে — প্রয়োজনে বদলান');openMedEdit(ME)},
  pedopen(){PEDST={standalone:true,id:PEDST.id||'para',form:'syr'};openPedCalc()},
  pedsel(){PEDST.id=$('#ped_sel').value;PEDST.conc=0;PEDST.tabmg=0;PEDST.n=0;openPedCalc()},
+ calc(){openCalc()},
+ calctab(b){CALC.tab=b.dataset.v;$('#calc_body').innerHTML=calcHTML()},
+ preg(){openPreg()},
+ pregnote(){const a=getAppt(V.rxId),r=curRx(),P=PREG;if(!P.lmp)return;const lmp=addDays(P.lmp,(+P.cyc||28)-28),edd=addDays(lmp,280),ga=daysBetween(lmp,todayISO());const t=`LMP: ${fmtD(P.lmp)} · EDD: ${fmtD(edd)} · গর্ভকাল: ${Math.floor(ga/7)} সপ্তাহ ${ga%7} দিন`;r.note=(r.note?r.note+'\n':'')+t;const p=getPt(a.pid);if(p)p.lmp=P.lmp;save();closeModal();drawRx();toast('নোটে বসানো হয়েছে')},
+ vtrend(b){const pid=b.dataset.pid,p=getPt(pid);modal(`<div class="mh"><b>ভাইটাল ট্রেন্ড — ${esc(p?p.name:'')}</b><button class="x" data-act="closepick">×</button></div>${trendHTML(pid)}`)},
+ vax(b){VAXPID=b.dataset.pid;modal(`<div class="mh"><b>টিকার সূচি</b><button class="x" data-act="closepick">×</button></div><div id="vax_body">${vaxHTML()}</div>`)},
+ vaxrx(){const a=getAppt(V.rxId);VAXPID=a.pid;modal(`<div class="mh"><b>টিকার সূচি</b><button class="x" data-act="closepick">×</button></div><div id="vax_body">${vaxHTML()}</div>`)},
+ vaxtog(b){const p=getPt(VAXPID);p.vax=p.vax||{};if(p.vax[b.dataset.k])delete p.vax[b.dataset.k];else p.vax[b.dataset.k]=todayISO();save();$('#vax_body').innerHTML=vaxHTML()},
+ vaxpick(){modal(`<div class="mh"><b>রোগী বেছে নিন</b><button class="x" data-act="close">×</button></div><input id="vp_q" data-in="vaxq" placeholder="নাম / ফোন / আইডি" autocomplete="off"><div id="vp_res" style="margin-top:8px"></div>`);INP.vaxq({target:{value:''}})},
+ pkgopen(){modal(`<div class="mh"><b>রোগ-ভিত্তিক প্যাকেজ</b><button class="x" data-act="closepick">×</button></div><div class="muted" style="font-size:12px;margin-bottom:6px">প্রাপ্তবয়স্কের সাধারণ নমুনা। ট্যাপ করলে লক্ষণ, রোগনির্ণয়, ওষুধ, উপদেশ ও টেস্ট বসে যাবে — রোগী অনুযায়ী যাচাই করে বদলান। (শিশুর ক্ষেত্রে ডোজ নিজে ঠিক করুন।)</div>${PKG.map((k,i)=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;cursor:pointer" data-act="pkgapply" data-i="${i}"><b>${esc(k.n)}</b><div class="meta">${k.meds.length?k.meds.map(m=>esc(m[0])).join(', '):'শুধু রোগনির্ণয়/উপদেশ/টেস্ট'}</div></div>`).join('')}`)},
+ pkgapply(b){applyPkg(+b.dataset.i)},
+ medhist(){const a=getAppt(V.rxId),l=histMeds(a);window._hm=l;modal(`<div class="mh"><b>এই রোগীর আগের ওষুধ</b><button class="x" data-act="closepick">×</button></div>${l.length?l.map((o,i)=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;cursor:pointer" data-act="medhistadd" data-i="${i}"><b>${esc(fAbbr(o.m.form))} ${esc(o.m.brand)}</b> ${esc(o.m.strength||'')}<div class="meta">${bn(fmtD(o.d))} · ${bn(o.m.dose)} · ${esc(o.m.timing)} · ${durText(o.m)}</div></div>`).join(''):'<div class="muted">এই রোগীর আগের কোনো ভিজিটে ওষুধ নেই।</div>'}`)},
+ medhistadd(b){const m=window._hm[+b.dataset.i].m,r=curRx();r.meds.push(Object.assign({},m));save();closeModal();drawRx();toast('যোগ হয়েছে')},
+ docs(){modal(`<div class="mh"><b>ডকুমেন্ট বানান</b><button class="x" data-act="closepick">×</button></div>${[['test','🧪 টেস্ট অর্ডার স্লিপ'],['cert','📝 মেডিকেল সার্টিফিকেট'],['fit','✅ ফিটনেস সার্টিফিকেট'],['ref','📨 রেফারেল লেটার'],['vax','💉 টিকা কার্ড']].map(([k,l])=>`<div class="card" style="padding:10px;margin-bottom:6px;cursor:pointer" data-act="docpick" data-k="${k}"><b>${l}</b></div>`).join('')}`)},
+ docpick(b){const k=b.dataset.k;if(k==='vax'){const a=getAppt(V.rxId);closeModal();showDoc(a,'vax','VaccinationCard');return}if(k==='test'&&!curRx().inv.length){toast('আগে "Investigation" যোগ করুন, অথবা লিস্টে নিজে লিখুন')}docForm(k)},
+ doclang(b){DOC.lang=b.dataset.v;docForm(DOC.kind)},
+ docgo(){const a=getAppt(V.rxId);closeModal();showDoc(a,DOC.kind,({test:'TestSlip',cert:'MedicalCertificate',fit:'FitnessCertificate',ref:'Referral'})[DOC.kind])},
+ docprint(){doPrint(V.docHtml,'a4')},
+ docpdf(){makePDF(getAppt(V.docApp),'a4',{html:V.docHtml,name:V.docName})},
+ docpng(){renderToCanvas(V.docHtml,794,2).then(c=>c.toBlob(b=>{if(b){downloadBlob(V.docName+'.png',b);toast('PNG ডাউনলোড হচ্ছে…')}},'image/png')).catch(()=>toast('PNG তৈরি করা যায়নি'))},
+ docback(){V.docHtml=null;if(V.rxId)drawRx();else{$('#view').classList.remove('open');$('#view').innerHTML=''}},
+ vaxcard(){const a=S.appts.filter(x=>x.pid===VAXPID).sort((x,y)=>y.date.localeCompare(x.date))[0];if(!a){toast('এই রোগীর কোনো অ্যাপয়েন্টমেন্ট নেই');return}closeModal();showDoc(a,'vax','VaccinationCard')},
+ fur(b){V.fuR=b.dataset.v;render()},
+ fucall(b){S.fuCalled=S.fuCalled||{};const k=b.dataset.k;if(S.fuCalled[k])delete S.fuCalled[k];else S.fuCalled[k]=1;save();render()},
+ remindreset(){delete S.settings.remindTpl;save();render()},
+ accm(b){const m=V.accM||todayISO().slice(0,7);V.accM=addMonthsISO(m+'-01',+b.dataset.d).slice(0,7);render()},
+ paynow(b){const a=getAppt(b.dataset.id);a.paid=true;save();render();toast('পরিশোধ হয়েছে')},
+ exadd(){const amt=+$('#ex_amt').value;if(!amt){toast('পরিমাণ লিখুন');return}S.expenses=S.expenses||[];S.expenses.push({id:uid(),date:$('#ex_date').value||todayISO(),cat:$('#ex_cat').value,amt,note:$('#ex_note').value.trim()});save();render();toast('খরচ যোগ হয়েছে')},
+ exdel(b){S.expenses=(S.expenses||[]).filter(e=>e.id!==b.dataset.id);save();render()},
+ disc(b){const a=getAppt(b.dataset.id);modal(`<div class="mh"><b>ছাড় / ফি মওকুফ — ${esc(a.name)}</b><button class="x" data-act="close">×</button></div><div class="muted">ফি ৳${bn(a.fee)} · বর্তমান ছাড় ৳${bn(a.disc||0)}</div><label class="f">ছাড়ের পরিমাণ (৳)</label><input id="d_amt" inputmode="numeric" value="${esc(a.disc||'')}"><div class="row" style="margin-top:12px"><button class="btn pri" data-act="discgo" data-id="${a.id}">সংরক্ষণ</button><button class="btn go" data-act="discall" data-id="${a.id}">সম্পূর্ণ মওকুফ</button><button class="btn" data-act="close">বন্ধ</button></div>`)},
+ discgo(b){const a=getAppt(b.dataset.id);a.disc=Math.min(+a.fee||0,Math.max(0,+$('#d_amt').value||0));save();closeModal();render()},
+ discall(b){const a=getAppt(b.dataset.id);a.disc=+a.fee||0;a.paid=true;save();closeModal();render()},
+ queue(){drawQueue()},
+ qclose(){V.queue=false;closeView()},
+ qnext(){ACT.next();drawQueue()},
+ chadd(){S.settings.chambers=S.settings.chambers||[];S.settings.chambers.push({name:'',address:'',hours:'',phone:''});save();render()},
+ chdel(b){const i=+b.dataset.i;S.settings.chambers.splice(i,1);S.appts.forEach(a=>{if(a.ch===i+1)a.ch=0;else if(a.ch>i+1)a.ch--});if((S.curCh||0)===i+1)S.curCh=0;else if(S.curCh>i+1)S.curCh--;save();render()},
+ rxsend(){const a=getAppt(V.previewId||V.rxId);if(!a)return;V.sendId=a.id;sendModal(a,'প্রেসক্রিপশন পাঠান',rxText(a))},
+ remind(b){const a=getAppt(b.dataset.id);V.sendId=a.id;sendModal(a,'অ্যাপয়েন্টমেন্ট রিমাইন্ডার',remindMsg(a,a.date))},
+ sendwa(){const n=waNum($('#s_ph').value),m=encodeURIComponent($('#s_msg').value);const l=document.createElement('a');l.href=n?`https://wa.me/${n}?text=${m}`:`https://wa.me/?text=${m}`;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()},
+ sendsms(){const n=telNum($('#s_ph').value),m=encodeURIComponent($('#s_msg').value);const l=document.createElement('a');l.href=`sms:${n}?body=${m}`;document.body.appendChild(l);l.click();l.remove()},
+ sendcopy(){const t=$('#s_msg').value;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('কপি হয়েছে')).catch(()=>{const x=$('#s_msg');x.select();try{document.execCommand('copy');toast('কপি হয়েছে')}catch(e){toast('নিজে সিলেক্ট করে কপি করুন')}})},
+ sendpdf(b){const a=getAppt(b.dataset.id);closeModal();makePDF(a,'a4')},
  mslot(b){const m=curRx().meds[ME];const sl=parseSlots(m.dose)||['0','0','0','0'];sl[+b.dataset.s]=b.dataset.v;m.dose=buildSlots(sl);save();openMedEdit(ME)},
  msyr(b){const m=curRx().meds[ME];const mm=String(m.dose).match(/^(.+?) করে দিনে (.+?) বার$/);let a=mm?mm[1]:'১ চামচ',t=mm?mm[2]:'৩';if(b.dataset.k==='a')a=b.dataset.v;else t=b.dataset.v;m.dose=`${a} করে দিনে ${t} বার`;save();openMedEdit(ME)},
  minj(b){const m=curRx().meds[ME];const mm=String(m.dose).match(/^(.+?) করে (.+)$/);let q=mm?mm[1]:'১টি',i=mm?mm[2]:'দিনে ১ বার';if(b.dataset.k==='q')q=b.dataset.v;else i=b.dataset.v;m.dose=`${q} করে ${i}`;save();openMedEdit(ME)},
@@ -1040,7 +1516,22 @@ const ACT={
    S.meds.unshift({brand,generic:$('#m_generic').value.trim(),strength:$('#m_str').value.trim(),form:$('#m_form').value,company:$('#m_co').value.trim()});save();render();toast('ওষুধ যোগ হয়েছে')},
  delmed(b){S.meds.splice(+b.dataset.i,1);save();render()},
  deltpl(b){S.templates.splice(+b.dataset.i,1);save();render()},
- backup(){imgAll().catch(()=>[]).then(im=>download('chamber-backup-'+todayISO()+'.json','application/json',JSON.stringify(im.length?Object.assign({},S,{_imgs:im}):S)))},
+ backup(){imgAll().catch(()=>[]).then(im=>{download('chamber-backup-'+todayISO()+'.json','application/json',JSON.stringify(im.length?Object.assign({},S,{_imgs:im}):S));S.lastBackup=todayISO();save();if(V.tab==='appt'||V.tab==='set')render()})},
+ bkshare(){imgAll().catch(()=>[]).then(im=>{const f=new File([JSON.stringify(im.length?Object.assign({},S,{_imgs:im}):S)],'chamber-backup-'+todayISO()+'.json',{type:'application/json'});
+   if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Chamber Rx ব্যাকআপ'}).then(()=>{S.lastBackup=todayISO();save();render()}).catch(()=>{});else ACT.backup()})},
+ locknow(){showLock()},
+ pinset(){modal(`<div class="mh"><b>${S.settings.pin?'পিন বদলান':'পিন চালু করুন'}</b><button class="x" data-act="close">×</button></div>${S.settings.pin?'<label class="f">বর্তমান পিন</label><input id="pn_old" type="password" inputmode="numeric" maxlength="8">':''}<label class="f">নতুন পিন (৪–৮ সংখ্যা)</label><input id="pn_1" type="password" inputmode="numeric" maxlength="8"><label class="f">আবার লিখুন</label><input id="pn_2" type="password" inputmode="numeric" maxlength="8"><label class="f">রিকভারি শব্দ (পিন ভুলে গেলে এটি দিয়ে খুলবেন — মনে রাখুন বা লিখে রাখুন)</label><input id="pn_r" autocomplete="off" placeholder="যেমন: মায়ের নাম"><div class="row" style="margin-top:12px"><button class="btn pri" data-act="pinsave">সংরক্ষণ</button><button class="btn" data-act="close">বন্ধ</button></div>`)},
+ pinsave(){(async()=>{const o=$('#pn_old'),p1=$('#pn_1').value,p2=$('#pn_2').value,rw=$('#pn_r').value.trim().toLowerCase();
+   if(o&&(await pinHash(o.value))!==S.settings.pin){toast('বর্তমান পিন ভুল');return}
+   if(!/^\d{4,8}$/.test(p1)){toast('পিন ৪–৮ সংখ্যার হতে হবে');return}
+   if(p1!==p2){toast('দুই পিন মিলছে না');return}
+   if(rw.length<3){toast('রিকভারি শব্দ কমপক্ষে ৩ অক্ষর');return}
+   S.settings.pin=await pinHash(p1);S.settings.pinRec=await pinHash('rec|'+rw);save();closeModal();render();toast('পিন চালু হয়েছে')})()},
+ pinoff(){modal(`<div class="mh"><b>পিন বন্ধ করুন</b><button class="x" data-act="close">×</button></div><label class="f">বর্তমান পিন</label><input id="pn_old" type="password" inputmode="numeric" maxlength="8"><div class="row" style="margin-top:12px"><button class="btn bad" data-act="pinoffgo">বন্ধ করুন</button><button class="btn" data-act="close">বাতিল</button></div>`)},
+ pinoffgo(){(async()=>{if((await pinHash($('#pn_old').value))!==S.settings.pin){toast('পিন ভুল');return}delete S.settings.pin;delete S.settings.pinRec;save();closeModal();render();toast('পিন বন্ধ হয়েছে')})()},
+ alg(){const a=getAppt(V.rxId),p=getPt(a.pid);if(!p)return;const cur=p.allergy||'';modal(`<div class="mh"><b>অ্যালার্জি — ${esc(p.name)}</b><button class="x" data-act="closepick">×</button></div><div class="chips sm">${ALCHIPS.map(c=>`<button class="chip ${cur.toLowerCase().includes(c.toLowerCase())?'on':''}" data-act="algchip" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div><label class="f">অ্যালার্জি (কমা দিয়ে আলাদা করুন)</label><input id="al_t" value="${esc(cur)}" placeholder="যেমন: Penicillin, Sulfa"><div class="row" style="margin-top:12px"><button class="btn pri" data-act="algsave">সংরক্ষণ</button><button class="btn" data-act="closepick">বন্ধ</button></div>`)},
+ algchip(b){const i=$('#al_t');const v=b.dataset.v;const l=i.value.split(',').map(x=>x.trim()).filter(Boolean);const k=l.findIndex(x=>x.toLowerCase()===v.toLowerCase());if(k>=0)l.splice(k,1);else l.push(v);i.value=l.join(', ');b.classList.toggle('on')},
+ algsave(){const a=getAppt(V.rxId),p=getPt(a.pid);p.allergy=$('#al_t').value.trim();save();closeModal();drawRx()},
  restore(){$('#fileIn').click()},
  installapp(){if(!_dip)return;_dip.prompt();_dip.userChoice.finally(()=>{_dip=null;render()})},
  recheck(){Gate.recheck()},
@@ -1075,6 +1566,17 @@ const INP={
  mq2(e){MQ=e.target.value;drawMedRes()},
  me(e){const m=curRx().meds[ME];m[e.target.dataset.k]=e.target.value;save()},
  pedsel(e){PEDST.id=e.target.value;PEDST.conc=0;PEDST.tabmg=0;PEDST.n=0;openPedCalc()},
+ mprice(e){S.prices=S.prices||{};const k=e.target.dataset.k,v=e.target.value.trim();if(v)S.prices[k]=v;else delete S.prices[k];save()},
+ chf(e){const d=e.target.dataset;S.settings.chambers[+d.i][d.k]=e.target.value;save()},
+ feet(e){S.settings.fees=S.settings.fees||{};S.settings.fees[e.target.dataset.k]=e.target.value;save()},
+ btype(e){$('#b_fee').value=feeFor(e.target.value)},
+ curch(e){S.curCh=+e.target.value;save();render()},
+ remindtpl(e){S.settings.remindTpl=e.target.value;save()},
+ docf(e){DOC[e.target.dataset.k]=e.target.value},
+ calc(e){CALC.v[e.target.dataset.k]=e.target.value;$('#calc_res').innerHTML=calcOut()},
+ preg(e){PREG[e.target.dataset.k]=e.target.value;if(e.target.dataset.k==='lmp'&&V.rxId){const a=getAppt(V.rxId),p=a&&getPt(a.pid);if(p){p.lmp=e.target.value;save()}}$('#preg_res').innerHTML=pregOut()},
+ vaxdob(e){const p=getPt(VAXPID);p.dob=e.target.value;save();$('#vax_body').innerHTML=vaxHTML()},
+ vaxq(e){const q=(e.target.value||'').toLowerCase();const l=S.patients.filter(p=>!q||[p.name,p.phone,p.id].join(' ').toLowerCase().includes(q)).slice(-30).reverse();$('#vp_res').innerHTML=l.map(p=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;cursor:pointer" data-act="vax" data-pid="${p.id}"><b>${esc(p.name)}</b> <span class="meta">${p.age?bn(p.age)+' বছর · ':''}${esc(p.phone||'')}</span></div>`).join('')||'<div class="muted">কেউ নেই</div>'},
  fun(e){curRx().fu.n=e.target.value;save()},
  fuu(e){curRx().fu.u=e.target.value;save()},
  sigshow(e){S.settings.sigShow=e.target.checked;save()},
@@ -1089,7 +1591,7 @@ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.in;if(k&&INP[k]&&(e.target.tagName==='SELECT'||e.target.type==='date'||e.target.type==='checkbox'))INP[k](e)});
  ['imgIn','imgCam'].forEach(id=>$('#'+id).addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';addImgs(fs)}));
 $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.settings||!o.appts)throw 0;const im=o._imgs||[];delete o._imgs;S=Object.assign(defState(),o);save();im.forEach(x=>imgPut(x).catch(()=>{}));render();toast('ব্যাকআপ লোড হয়েছে'+(im.length?' (ছবি '+bn(im.length)+' টি সহ)':''))}catch(x){toast('ফাইলটি সঠিক ব্যাকআপ নয়')}};r.readAsText(f);e.target.value=''});
-render();
+render();if(S.settings.pin)showLock();
 /* PWA: manifest.json না থাকলে (শুধু index.html আপলোড হলে) নিজেই manifest বানায় */
 (async()=>{
   if(!/^https?:/.test(location.protocol))return;
