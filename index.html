@@ -225,6 +225,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px;font-we
 .slots{display:grid;gap:6px}.slot{display:flex;align-items:center;gap:8px}.slot>span{width:46px;font-weight:600;font-size:14px}
 .thmrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.thm{width:88px;cursor:pointer}.thm img{width:88px;height:88px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}.thm small{display:block;font-size:11px;color:var(--muted);line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
 .pimgs{margin-top:6px}
+.pedbox{border:1px solid var(--line);background:var(--accent-soft);border-radius:10px;padding:8px 10px;margin:10px 0}.pedh{font-weight:700;margin-bottom:2px}.pedres{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px}.pedwarn{color:var(--warn);font-size:13px;margin-top:4px}
 </style>
 <style id="pageStyle"></style>
 </head>
@@ -391,6 +392,7 @@ function bookForm(a){
   <div class="g3"><div><label class="f">লিঙ্গ</label><select id="b_gender">${['Male','Female','Other'].map(g=>`<option value="${g}" ${v.gender===g?'selected':''}>${{Male:'পুরুষ',Female:'মহিলা',Other:'অন্যান্য'}[g]}</option>`).join('')}</select></div>
   <div><label class="f">বয়স (বছর)</label><input id="b_age" inputmode="numeric" value="${esc(v.age)}" placeholder="60"></div>
   <div><label class="f">মাস</label><input id="b_months" inputmode="numeric" value="${esc(v.months)}" placeholder="6"></div></div>
+  <label class="f">ওজন (কেজি) — শিশুর ডোজ হিসাবের জন্য</label><input id="b_wt" inputmode="decimal" value="${esc(v.wt||'')}" placeholder="যেমন: 12.5">
   <div class="g3"><div><label class="f">ধরন</label><select id="b_type">${['New','Old','Lab'].map(t=>`<option ${v.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
   <div><label class="f">ফি (৳)</label><input id="b_fee" inputmode="numeric" value="${esc(v.fee)}"></div>
   <div><label class="f">তারিখ</label><input type="date" id="b_date" value="${v.date}"></div></div>
@@ -398,7 +400,7 @@ function bookForm(a){
 }
 function findPatient(q){q=q.trim();if(!q)return null;return S.patients.find(p=>p.id===q||p.phone===q)||null}
 function fillFrom(p){
-  $('#b_pid').value=p.id;$('#b_phone').value=p.phone||'';$('#b_name').value=p.name;$('#b_gender').value=p.gender;$('#b_age').value=p.age||'';$('#b_type').value='Old';
+  $('#b_pid').value=p.id;$('#b_phone').value=p.phone||'';$('#b_name').value=p.name;$('#b_gender').value=p.gender;$('#b_age').value=p.age||'';$('#b_wt').value=p.wt||'';$('#b_type').value='Old';
   $('#b_found').textContent='পুরনো রোগী পাওয়া গেছে: '+p.name;
 }
 
@@ -459,7 +461,7 @@ function drawRx(){
   const secH=k=>`<div class="sec"><h4>${SEC[k]} <button data-act="pick" data-k="${k}" aria-label="${SEC[k]} যোগ">+</button></h4>${r[k].length?`<ul>${r[k].map(i=>`<li>${esc(i.t)}${i.n?` <small>→ ${esc(i.n)}</small>`:''}</li>`).join('')}</ul>`:''}</div>`;
   $('#view').innerHTML=`<div class="wrap">
   <div class="vbar"><b>প্রেসক্রিপশন</b><div class="row"><button class="btn sm" data-act="tplmenu">টেমপ্লেট</button><button class="btn sm" data-act="repeat">আগের Rx কপি</button><button class="btn sm" data-act="closeview">← ফিরে যান</button></div></div>
-  <div class="card"><div class="ptbox"><div><div class="pn">${esc(a.name)}</div><div class="meta">${ageText(a)} · ${a.gender==='Male'?'পুরুষ':a.gender==='Female'?'মহিলা':'অন্যান্য'}</div></div>
+  <div class="card"><div class="ptbox"><div><div class="pn">${esc(a.name)}</div><div class="meta">${ageText(a)}${a.wt?' · ওজন '+bn(a.wt)+' কেজি':''} · ${a.gender==='Male'?'পুরুষ':a.gender==='Female'?'মহিলা':'অন্যান্য'}</div>${isChild(a)||!a.age?`<button class="btn sm" style="margin-top:4px" data-act="pedopen">👶 শিশুর ডোজ ক্যালকুলেটর</button>`:''}</div>
   <div class="meta" style="text-align:right">তারিখ: ${bn(fmtD(a.date))}<br>আইডি: ${bn(a.pid)} · সিরিয়াল ${bn(a.serial)}</div></div>
   ${SECKEYS.map(secH).join('')}
   <div class="sec"><h4 style="font-size:24px">Rx <button data-act="addmedmodal" aria-label="ওষুধ যোগ">+</button></h4>
@@ -568,13 +570,128 @@ function doseBuilder(m){const c=medCat(m.form);let h='';
  else if(c==='shampoo'){h+=`<label class="f">কতবার</label>${chipRow(SH_FREQ,m.dose,'medose')}<label class="f">ব্যবহারবিধি</label>${chipRow(SH_USE,m.timing,'metime')}`}
  else if(c==='drop'){h+=`<label class="f">কতবার</label>${chipRow(DROP_FREQ,m.dose,'medose')}<label class="f">কোথায়</label>${chipRow(DROP_SITE,m.timing,'metime')}`}
  return h}
+
+/* ================= শিশুর ডোজ ক্যালকুলেটর ================= */
+const MGML=(l,m)=>[l,m];
+const PED=[
+ {id:'para',n:'Paracetamol',re:/paracetamol|acetaminophen|napa|\bace\b|renova/i,notre:/\+/,kg:{mode:'dose',lo:10,hi:15,rec:15,n:4,ns:[3,4],maxDose:1000,maxDay:4000,minAgeMo:3},
+  age:[[3,6,60,4],[6,24,120,4],[24,48,180,4],[48,72,240,4],[72,96,240,4],[96,120,360,4],[120,144,480,4],[144,9999,500,4]],
+  c:[MGML('120 mg/5 ml সিরাপ',24),MGML('250 mg/5 ml সাসপেনশন',50),MGML('80 mg/0.8 ml ড্রপ',100)],tabs:[500,665,125],note:'৪–৬ ঘণ্টা পরপর, দিনে সর্বোচ্চ ৪ বার (৬০ মি.গ্রা./কেজি/দিন)।'},
+ {id:'ibu',n:'Ibuprofen',re:/ibuprofen|brufen/i,notre:/\+/,kg:{mode:'dose',lo:5,hi:10,rec:10,n:3,ns:[3,4],maxDose:400,maxDay:1200,minAgeMo:3},
+  age:[[3,6,50,3],[6,12,50,3],[12,48,100,3],[48,84,150,3],[84,120,200,3],[120,216,300,3]],c:[MGML('100 mg/5 ml সিরাপ',20)],tabs:[200,400],note:'খাবারের পরে দিন। ৩ মাসের কম বা ৫ কেজির কম হলে নয়। পানিশূন্যতায় সতর্ক।'},
+ {id:'amox',n:'Amoxicillin',re:/amoxicillin|amoxil|moxacil|fimoxyl/i,notre:/clav/i,kg:{mode:'day',lo:25,hi:50,rec:40,n:3,ns:[2,3],maxDose:1000,maxDay:3000},
+  age:[[1,12,125,3],[12,60,250,3],[60,9999,500,3]],c:[MGML('125 mg/5 ml',25),MGML('250 mg/5 ml',50)],tabs:[250,500],note:'কানের সংক্রমণ/নিউমোনিয়ায় উচ্চমাত্রা (৮০–৯০ মি.গ্রা./কেজি/দিন) লাগতে পারে — নিজে ঠিক করুন।'},
+ {id:'amoxclav',n:'Amoxicillin + Clavulanic acid',re:/clav/i,kg:{mode:'day',lo:25,hi:45,rec:30,n:2,ns:[2,3],maxDose:875,maxDay:1750},
+  age:[],c:[MGML('125+31.25 mg/5 ml',25),MGML('200+28.5 mg/5 ml',40),MGML('400+57 mg/5 ml',80)],tabs:[375,625],note:'অ্যামক্সিসিলিন অংশের হিসাবে ডোজ ধরা হয়েছে।'},
+ {id:'azi',n:'Azithromycin',re:/azithromycin|zimax|azithro/i,kg:{mode:'dose',lo:10,hi:10,rec:10,n:1,maxDose:500,minAgeMo:6,days:3},
+  age:[],c:[MGML('200 mg/5 ml',40),MGML('100 mg/5 ml',20)],tabs:[250,500],note:'দিনে ১ বার, সাধারণত ৩ দিন (টাইফয়েডে বেশি লাগতে পারে)।'},
+ {id:'cefix',n:'Cefixime',re:/cefixime|cef-?3|denvar|cefim/i,kg:{mode:'day',lo:8,hi:8,rec:8,n:2,ns:[1,2],maxDose:400,maxDay:400,minAgeMo:6},
+  age:[[6,12,75,1],[12,60,100,1],[60,132,200,1],[132,216,200,1]],c:[MGML('100 mg/5 ml',20)],tabs:[100,200,400],note:'দিনে ১ বার অথবা ২ ভাগ করে।'},
+ {id:'cefurox',n:'Cefuroxime',re:/cefuroxime|zinacef|cefotil/i,kg:{mode:'dose',lo:10,hi:15,rec:10,n:2,maxDose:500,maxDay:1000,minAgeMo:3},
+  age:[],c:[MGML('125 mg/5 ml',25)],tabs:[125,250,500],note:'খাবারের সাথে/পরে দিন।'},
+ {id:'cefpod',n:'Cefpodoxime',re:/cefpodoxime|podoxim/i,kg:{mode:'day',lo:10,hi:10,rec:10,n:2,maxDose:200,maxDay:400,minAgeMo:2},
+  age:[],c:[MGML('40 mg/5 ml',8),MGML('50 mg/5 ml',10)],tabs:[100,200]},
+ {id:'cefal',n:'Cephalexin / Cephradine',re:/cephalexin|cefalexin|cephradine|cefradine/i,kg:{mode:'day',lo:25,hi:50,rec:25,n:4,ns:[3,4],maxDose:1000,maxDay:4000},
+  age:[],c:[MGML('125 mg/5 ml',25),MGML('250 mg/5 ml',50)],tabs:[250,500]},
+ {id:'cefad',n:'Cefadroxil',re:/cefadroxil/i,kg:{mode:'day',lo:30,hi:30,rec:30,n:2,maxDose:1000,maxDay:2000},age:[],c:[MGML('125 mg/5 ml',25),MGML('250 mg/5 ml',50)],tabs:[250,500]},
+ {id:'ceftri',n:'Ceftriaxone (ইনজেকশন)',re:/ceftriaxone|rocephin|\brit\b|\baxon/i,kg:{mode:'day',lo:50,hi:100,rec:50,n:1,ns:[1,2],maxDose:2000,maxDay:2000},age:[],c:[],tabs:[],note:'IV/IM। মেনিনজাইটিসে ১০০ মি.গ্রা./কেজি/দিন (সর্বোচ্চ ৪ গ্রাম)। সীমা ২ গ্রাম ধরা আছে।'},
+ {id:'clari',n:'Clarithromycin',re:/clarithromycin|klaricid|clarid/i,kg:{mode:'day',lo:15,hi:15,rec:15,n:2,maxDose:500,maxDay:1000,minAgeMo:6},age:[],c:[MGML('125 mg/5 ml',25),MGML('250 mg/5 ml',50)],tabs:[250,500]},
+ {id:'metro',n:'Metronidazole',re:/metronidazole|flagyl|amodis|filmet/i,kg:{mode:'dose',lo:7.5,hi:10,rec:7.5,n:3,maxDose:500,maxDay:1500},age:[],c:[MGML('200 mg/5 ml',40)],tabs:[200,400],note:'অ্যামিবিয়াসিসে ৩৫–৫০ মি.গ্রা./কেজি/দিন লাগতে পারে।'},
+ {id:'ondan',n:'Ondansetron',re:/ondansetron|emistat|ondatron/i,kg:{mode:'dose',lo:0.1,hi:0.15,rec:0.15,n:3,maxDose:8,maxDay:24,minAgeMo:6},age:[],c:[MGML('4 mg/5 ml',0.8)],tabs:[4,8]},
+ {id:'domp',n:'Domperidone',re:/domperidone|domstal|motigut|omidon/i,kg:{mode:'dose',lo:0.25,hi:0.25,rec:0.25,n:3,maxDose:10,maxDay:30,minAgeMo:12},age:[],c:[MGML('5 mg/5 ml',1)],tabs:[10],note:'খাবারের ১৫–৩০ মিনিট আগে। ৩৫ কেজির কম ওজনে ব্যবহার সীমিত রাখুন।'},
+ {id:'salb',n:'Salbutamol (মুখে)',re:/salbutamol|albuterol|ventolin|brodil/i,kg:{mode:'dose',lo:0.1,hi:0.15,rec:0.1,n:3,ns:[3,4],maxDose:4,maxDay:16},
+  age:[[12,60,1,3],[60,9999,2,3]],c:[MGML('2 mg/5 ml',0.4)],tabs:[2,4]},
+ {id:'cetir',n:'Cetirizine',re:/^cetirizine|alatrol|cetirizine/i,notre:/levo/i,kg:null,
+  age:[[6,24,2.5,1],[24,72,2.5,2],[72,144,5,2],[144,9999,10,1]],c:[MGML('5 mg/5 ml',1)],tabs:[5,10],note:'বয়সভিত্তিক ডোজ; ২–৫ বছরে সর্বোচ্চ দিনে ৫ মি.গ্রা.।'},
+ {id:'levocet',n:'Levocetirizine',re:/levocetirizine|xyzal|levocet/i,kg:null,age:[[24,72,1.25,2],[72,9999,5,1]],c:[MGML('2.5 mg/5 ml',0.5)],tabs:[2.5,5]},
+ {id:'monte',n:'Montelukast',re:/montelukast|montair|singulair|monas/i,kg:null,age:[[12,72,4,1],[72,180,5,1],[180,9999,10,1]],c:[],tabs:[4,5,10],note:'রাতে ঘুমানোর আগে।'},
+ {id:'pred',n:'Prednisolone',re:/prednisolone|predni/i,kg:{mode:'day',lo:1,hi:2,rec:1,n:1,ns:[1,2],maxDose:40,maxDay:40,days:3},age:[[24,72,20,1],[72,9999,30,1],[0,24,10,1]],c:[MGML('5 mg/5 ml',1)],tabs:[5,10,20],note:'হাঁপানির তীব্রতায় সাধারণত ৩–৫ দিন; খাবারের সাথে।'},
+ {id:'zinc',n:'Zinc',re:/zinc/i,kg:null,age:[[0,6,10,1],[6,9999,20,1]],c:[MGML('20 mg/5 ml',4),MGML('10 mg/5 ml',2)],tabs:[10,20],days:14,note:'ডায়রিয়ায় ১০–১৪ দিন। ওআরএসের সাথে।'},
+ {id:'albend',n:'Albendazole',re:/albendazole|alben|zentel/i,kg:null,age:[[12,24,200,1],[24,9999,400,1]],c:[MGML('200 mg/5 ml',40),MGML('400 mg/10 ml',40)],tabs:[200,400],days:1,note:'এককালীন ডোজ; ১ বছরের কম নয়।'},
+ {id:'pyran',n:'Pyrantel pamoate',re:/pyrantel|combantrin/i,kg:{mode:'dose',lo:11,hi:11,rec:11,n:1,maxDose:1000,days:1,minAgeMo:6},age:[],c:[MGML('50 mg/ml',10),MGML('250 mg/5 ml',50)],tabs:[125,250]},
+ {id:'ambrox',n:'Ambroxol',re:/ambroxol|mucolite|ambrox/i,kg:null,age:[[0,24,7.5,2],[24,72,7.5,3],[72,144,15,2],[144,9999,30,2]],c:[MGML('15 mg/5 ml',3),MGML('30 mg/5 ml',6)],tabs:[30],note:'২ বছরের কমে সাধারণত ডাক্তারের বিবেচনায়।'},
+ {id:'ors',n:'ORS (ওআরএস)',re:/\bors\b|oral rehydration|saline.*ors|orsaline/i,kg:null,age:[],ors:true,c:[],tabs:[],note:'প্রতিবার পাতলা পায়খানা/বমির পর।'}
+];
+function pedFind(m){const t=(m.generic||'')+' '+(m.brand||'');return PED.find(r=>(r.notre?!r.notre.test(t):true)&&r.re.test(t))||null}
+function ageMonths(a){return Math.round((+a.age||0)*12+(+a.months||0))}
+function estWeight(mo){if(mo<12)return Math.round((mo/2+4)*10)/10;if(mo<=60)return Math.round(2*(mo/12+4)*10)/10;return Math.round((3*mo/12+7)*10)/10}
+const rnd=(v,st)=>Math.round(v/st)*st;
+function fmtNum(v){const r=Math.round(v*100)/100;return bn(String(r))}
+function fmtTab(t){const w=Math.floor(t),f=t-w;const fr=f>=.75?'¾':f>=.5?'½':f>=.25?'¼':'';return bn(String(w||''))+fr||'½'}
+function pedPractical(mg,rule,cat,m,conc,tabmg){
+ // মি.গ্রা. থেকে বাস্তব পরিমাপ
+ if((cat==='syr'||cat==='drop')&&conc){let ml=mg/conc;const st=ml>=5?.5:.25;ml=Math.max(st,rnd(ml,st));const real=ml*conc;return{unit:'ml',val:ml,text:fmtNum(ml)+' মি.লি.',real}}
+ if(cat==='tc'&&tabmg){let t=mg/tabmg;t=Math.max(.25,rnd(t,.25));if(t>=1)t=rnd(t,.5);return{unit:'tab',val:t,text:fmtTab(t)+' টি',real:t*tabmg}}
+ return{unit:'mg',val:mg,text:fmtNum(Math.round(mg*10)/10)+' মি.গ্রা.',real:mg}}
+function pedCompute(rule,o){ // o:{wt,ageMo,cat,conc,tabmg,n}
+ const out={rule,warn:[],w:null,a:null,notes:[]};
+ if(rule.ors){const mo=o.ageMo;out.ors=mo<24?'প্রতিবার পাতলা পায়খানার পর ৫০–১০০ মি.লি. (ছোট ছোট চুমুকে)':mo<120?'প্রতিবার পাতলা পায়খানার পর ১০০–২০০ মি.লি.':'ইচ্ছামতো, প্রতিবার পাতলা পায়খানার পর ২০০ মি.লি.-এর বেশি';return out}
+ const kg=rule.kg;
+ if(kg&&o.wt>0){const n=o.n||kg.n;let lo,hi,rec;
+  const f=v=>kg.mode==='day'?v*o.wt/n:v*o.wt;
+  rec=f(kg.rec);lo=f(kg.lo);hi=f(kg.hi);let capped=false;
+  const cap=x=>{if(kg.maxDose&&x>kg.maxDose){capped=true;x=kg.maxDose}if(kg.maxDay&&x*n>kg.maxDay){capped=true;x=kg.maxDay/n}return x};
+  rec=cap(rec);lo=Math.min(cap(lo),rec);hi=cap(hi);
+  if(kg.minAgeMo&&o.ageMo&&o.ageMo<kg.minAgeMo)out.warn.push('এই ওষুধ সাধারণত '+bn(kg.minAgeMo)+' মাসের কম বয়সে দেওয়া হয় না — ডাক্তারের বিবেচনা প্রয়োজন।');
+  out.w={mg:rec,lo,hi,n,capped,perKg:kg.rec,prac:pedPractical(rec,rule,o.cat,o.m,o.conc,o.tabmg),day:rec*n,dayPerKg:rec*n/o.wt};
+  if(capped)out.warn.push('সর্বোচ্চ নিরাপদ সীমায় আটকানো হয়েছে।');
+  if(out.w.dayPerKg>(kg.mode==='day'?kg.hi:kg.hi*n)*1.15)out.warn.push('দৈনিক মোট ডোজ বেশি দেখাচ্ছে — যাচাই করুন।');
+ }
+ if(rule.age&&rule.age.length){const mo=o.ageMo;let band=null;
+  const sorted=rule.age.slice().sort((x,y)=>x[0]-y[0]);
+  for(const b of sorted){if(b.length===4&&mo>=b[0]&&mo<b[1]){band=b;break}}
+  if(band){const mg=band[2],n=band[3];out.a={mg,n,prac:pedPractical(mg,rule,o.cat,o.m,o.conc,o.tabmg),day:mg*n}}
+  else if(mo&&mo<sorted[0][0])out.warn.push('এই বয়সের জন্য বয়সভিত্তিক ডোজ নেই (সর্বনিম্ন '+bn(sorted[0][0])+' মাস)।')}
+ return out}
+function pedDoseStr(prac,n){return `${prac.text} করে দিনে ${bn(n)} বার`}
+function pedCtx(m,a){const cat=m?medCat(m.form):'syr';let conc=0,tabmg=0;const st=(m&&m.strength||'');
+ const mm=st.match(/(\d+(?:\.\d+)?)\s*mg[^\/]*\/\s*(\d*\.?\d*)\s*ml/i);if(mm)conc=+mm[1]/(+mm[2]||1);
+ const tm=st.match(/(\d+(?:\.\d+)?)\s*mg/i);if(tm)tabmg=+tm[1];
+ return{cat,conc,tabmg}}
+let PEDST={};
+function pedBox(m,a,standalone){ // HTML box
+ const mo=ageMonths(a),wt=parseFloat(a.wt)||0;
+ const rule=standalone?PED.find(r=>r.id===PEDST.id):pedFind(m);
+ const hd=`<div class="pedbox"><div class="pedh">👶 শিশুর ডোজ ক্যালকুলেটর</div>`;
+ const wtRow=`<div class="row" style="margin:6px 0"><span class="muted">ওজন (কেজি)</span><input id="ped_wt" inputmode="decimal" value="${esc(a.wt||'')}" style="width:90px" placeholder="কেজি"><button class="btn sm" data-act="pedcalc">হিসাব করুন</button>${mo?`<button class="btn sm" data-act="pedest" title="বয়স থেকে আনুমানিক ওজন">আনুমানিক ওজন</button>`:''}</div><div class="muted" style="font-size:12px">বয়স: ${ageText(a)}</div>`;
+ if(!rule)return hd+wtRow+`<div class="muted" style="font-size:13px;margin-top:6px">এই ওষুধের জন্য শিশুর ডোজ-তালিকা নেই — নিজে ডোজ লিখুন।</div></div>`;
+ let cat,conc,tabmg,mm=m;
+ if(standalone){cat=PEDST.form||'syr';conc=PEDST.conc||(rule.c[0]?rule.c[0][1]:0);tabmg=PEDST.tabmg||(rule.tabs[0]||0);mm=null}
+ else{const c=pedCtx(m,a);cat=c.cat;conc=c.conc;tabmg=c.tabmg;
+  if((cat==='syr'||cat==='drop')&&!conc)conc=PEDST.conc&&rule.c.some(x=>x[1]===PEDST.conc)?PEDST.conc:(rule.c[0]?rule.c[0][1]:0);}
+ const n=PEDST.n&&PEDST.rid===rule.id?PEDST.n:0;
+ const res=pedCompute(rule,{wt,ageMo:mo,cat,conc,tabmg,n:n||undefined,m:mm});PEDST.last=res;
+ let h=hd+`<div style="font-weight:600;margin-top:4px">${esc(rule.n)}</div>`+wtRow;
+ if(rule.kg&&rule.kg.ns&&rule.kg.ns.length>1){const cur=n||rule.kg.n;h+=`<div class="chips sm" style="margin:6px 0"><span class="muted">দিনে</span>${rule.kg.ns.map(x=>`<button class="chip ${cur===x?'on':''}" data-act="pedn" data-v="${x}">${bn(x)} বার</button>`).join('')}</div>`}
+ const liquid=(cat==='syr'||cat==='drop'||standalone);
+ if(liquid&&rule.c.length&&(standalone||!pedCtx(m,a).conc))h+=`<div class="chips sm" style="margin:6px 0">${rule.c.map(x=>`<button class="chip ${conc===x[1]?'on':''}" data-act="pedconc" data-v="${x[1]}">${esc(x[0])}</button>`).join('')}</div>`;
+ if(standalone){h+=`<div class="chips sm" style="margin:6px 0"><button class="chip ${PEDST.form==='tc'?'':'on'}" data-act="pedform" data-v="syr">তরল</button><button class="chip ${PEDST.form==='tc'?'on':''}" data-act="pedform" data-v="tc">ট্যাবলেট</button>${PEDST.form==='tc'?rule.tabs.map(x=>`<button class="chip ${tabmg===x?'on':''}" data-act="pedtab" data-v="${x}">${bn(x)} mg</button>`).join(''):''}</div>`}
+ if(res.ors){h+=`<div class="pedres">${esc(res.ors)}</div>`;if(!standalone)h+=`<button class="btn pri sm" data-act="pedapply" data-s="ors">এটি বসান</button>`;return h+(rule.note?`<div class="muted" style="font-size:12px;margin-top:4px">${esc(rule.note)}</div>`:'')+'</div>'}
+ res.warn.forEach(w=>h+=`<div class="pedwarn">⚠ ${esc(w)}</div>`);
+ if(rule.kg&&!wt)h+=`<div class="muted" style="font-size:13px;margin:6px 0">ওজন-ভিত্তিক হিসাবের জন্য ওজন দিন।</div>`;
+ const line=(title,r,key)=>{if(!r)return '';const unit=r.prac.unit,n=key==='w'?res.w.n:r.n;
+  const mgTxt=fmtNum(Math.round(r.mg*10)/10)+' মি.গ্রা.';
+  return `<div class="pedres"><b>${title}</b><div>প্রতিবার: <b>${r.prac.text}</b>${unit!=='mg'?` <span class="muted">(≈ ${mgTxt})</span>`:''} × দিনে ${bn(n)} বার</div><div class="muted" style="font-size:12px">দৈনিক মোট ≈ ${fmtNum(Math.round(r.prac.real*n*10)/10)} মি.গ্রা.${key==='w'?` (${fmtNum(Math.round(res.w.dayPerKg*10)/10)} মি.গ্রা./কেজি/দিন · পরিসর ${fmtNum(Math.round(res.w.lo*10)/10)}–${fmtNum(Math.round(res.w.hi*10)/10)} মি.গ্রা./ডোজ)`:''}</div>${standalone?'':`<button class="btn pri sm" data-act="pedapply" data-s="${key}">এই ডোজ বসান</button>`}</div>`};
+ h+=line('ওজন অনুযায়ী ('+bn(wt)+' কেজি)',res.w&&Object.assign({},res.w,{mg:res.w.mg,n:res.w.n}),'w');
+ h+=line('বয়স অনুযায়ী',res.a,'a');
+ if(!res.w&&!res.a&&(wt||!rule.kg))h+=`<div class="muted" style="font-size:13px">এই বয়সের জন্য হিসাব পাওয়া যায়নি।</div>`;
+ if(rule.note)h+=`<div class="muted" style="font-size:12px;margin-top:4px">${esc(rule.note)}</div>`;
+ h+=`<div class="muted" style="font-size:11px;margin-top:6px">সহায়ক হিসাব মাত্র — প্রেসক্রাইব করার আগে আপনি যাচাই করে নিন।</div></div>`;
+ PEDST.last=res;return h}
+function isChild(a){const mo=ageMonths(a);return (mo>0&&mo<=15*12)||(parseFloat(a.wt)||0)>0&&(parseFloat(a.wt)<=50)}
+
+function openPedCalc(){const a=getAppt(V.rxId);PEDST.standalone=true;
+ modal(`<div class="mh"><b>শিশুর ডোজ ক্যালকুলেটর</b><button class="x" data-act="closepick">×</button></div>
+ <label class="f">ওষুধ</label><select id="ped_sel" data-in="pedsel">${PED.map(r=>`<option value="${r.id}" ${r.id===PEDST.id?'selected':''}>${esc(r.n)}</option>`).join('')}</select>
+ ${pedBox(null,a,true)}`)}
 let ME=null;
 function openMedEdit(i){
-  ME=i;const m=curRx().meds[i];
+  PEDST.standalone=false;ME=i;const m=curRx().meds[i];
   modal(`<div class="mh"><b>${medName(m)}</b><button class="x" data-act="closepick">×</button></div>
   <label class="f">ওষুধের নাম</label><div class="g2"><input data-in="me" data-k="brand" value="${esc(m.brand)}"><input data-in="me" data-k="strength" value="${esc(m.strength||'')}" placeholder="শক্তি"></div>
   <div style="margin-top:6px"><input data-in="me" data-k="generic" value="${esc(m.generic||'')}" placeholder="জেনেরিক"></div>
   <label class="f">ধরন (Tab / Cap / Syp / Inj ...)</label><div class="chips">${[...new Set([m.form,...QUICKFORMS])].filter(Boolean).map(f=>`<button class="chip ${m.form===f?'on':''}" data-act="meform" data-v="${esc(f)}">${esc(fAbbr(f))}</button>`).join('')}</div>
+  ${isChild(getAppt(V.rxId))?pedBox(m,getAppt(V.rxId)):''}
   ${doseBuilder(m)}
   <label class="f">${({tc:'ডোজ (নিজে লিখতে পারেন: সকাল+দুপুর+রাত)',syr:'ডোজ (নিজে লিখতে পারেন)',inj:'পরিমাণ ও ব্যবধান (নিজে লিখতে পারেন)',top:'কতবার (নিজে লিখতে পারেন)',shampoo:'কতবার (নিজে লিখতে পারেন)',drop:'কতবার (নিজে লিখতে পারেন)'})[medCat(m.form)]||'ডোজ (সকাল+দুপুর+রাত)'}</label><input id="me_dose" data-in="me" data-k="dose" value="${esc(m.dose)}">
   ${medCat(m.form)==='tc'||medCat(m.form)==='other'?`<div class="dosegrid" style="margin-top:6px">${DOSES.map(d=>`<button class="chip" data-act="medose" data-v="${esc(d)}">${bn(d)}</button>`).join('')}</div>`:''}
@@ -623,7 +740,7 @@ function rxA4(a,st){
   return `<div class="rx a4 t-${st||'mint'}">
   <div class="hd"><div><div class="dn">${esc(s.doctor)}</div><div class="dg">${esc(s.degree)}</div><div class="sm">${esc(s.spec)}${s.reg?' · '+esc(s.reg):''}</div>${s.phone?`<div class="sm">${esc(s.phone)}</div>`:''}<div class="sm">${esc(s.address)}</div></div>
    <div class="hd-r"><b>${esc(s.chamber)}</b><div>Date: <b style="display:inline;font-size:1em;color:inherit">${fmtD(a.date)}</b></div><div class="sm">${esc(s.hours)}</div></div></div>
-  <div class="pw box"><div class="bh">PATIENT INFORMATION</div><div class="pi"><div><span>নাম</span><b>${esc(a.name)}</b></div><div><span>বয়স</span><b>${esc(ageText(a,true))}</b></div><div><span>লিঙ্গ</span><b>${sex}</b></div><div><span>মোবাইল</span><b>${esc(a.phone||'-')}</b></div><div><span>PATIENT ID</span><b>${esc(a.pid)} · SL ${a.serial}</b></div></div></div>
+  <div class="pw box"><div class="bh">PATIENT INFORMATION</div><div class="pi"><div><span>নাম</span><b>${esc(a.name)}</b></div><div><span>বয়স</span><b>${esc(ageText(a,true))}${a.wt?' · '+esc(a.wt)+' kg':''}</b></div><div><span>লিঙ্গ</span><b>${sex}</b></div><div><span>মোবাইল</span><b>${esc(a.phone||'-')}</b></div><div><span>PATIENT ID</span><b>${esc(a.pid)} · SL ${a.serial}</b></div></div></div>
   <div class="main"><div class="lc">
     ${card('CC — Chief Complaints',list('cc'))}${card('O/E — On Examination',oe)}${card('Diagnosis',list('dx'))}${card('Investigation',list('inv'))}${extra}${card('Advice',list('adv'))}${card('Follow-up',fu?`<div class="cb">${fu}</div>`:'<div class="cb none">-</div>')}
    </div><div>
@@ -648,7 +765,7 @@ function rxMin(a){
   return `<div class="rx a4 t-min">
   <div class="mhd"><div><div class="dn">${esc(s.doctor)}</div><div>${esc(s.degree)}</div><div>${esc(s.spec)}${s.reg?' · '+esc(s.reg):''}</div></div>
    <div class="mhr"><b>${esc(s.chamber)}</b><div>${esc(s.address)}</div><div>${esc(s.hours)}</div>${s.phone?`<div>${esc(s.phone)}</div>`:''}</div></div>
-  <div class="mpt"><span>Name: <b>${esc(a.name)}</b></span><span>Age: ${bn(ageText(a))}</span><span>Sex: ${sex}</span><span>Date: ${bn(fmtD(a.date))}</span><span>ID: ${bn(a.pid)} · SL ${bn(a.serial)}</span></div>
+  <div class="mpt"><span>Name: <b>${esc(a.name)}</b></span><span>Age: ${bn(ageText(a))}${a.wt?' · '+bn(a.wt)+' kg':''}</span><span>Sex: ${sex}</span><span>Date: ${bn(fmtD(a.date))}</span><span>ID: ${bn(a.pid)} · SL ${bn(a.serial)}</span></div>
   <div class="mcols"><div class="ml">${left}</div><div class="mr"><div class="mrx">Rx</div>${meds}${sec('adv','Advices')}${sec('np','Next Plans')}${sec('hos','Hospitalizations')}${fu?`<div class="ms"><h6>Follow up:</h6>${fu}</div>`:''}${r.note?`<div class="ms">${esc(r.note)}</div>`:''}
    <div class="sgn">${s.sigShow!==false&&s.sig?`<img src="${s.sig}" alt="">`:'<div style="height:44px"></div>'}<div class="ln">${esc(s.doctor)}</div></div></div></div>
   <div class="mf"><span>${esc(s.chamber)}</span><span>${s.phone?'সিরিয়ালের জন্য কল করুন '+esc(s.phone):''}</span></div></div>`;
@@ -665,7 +782,7 @@ function rxHTML(a,paper){
   return `<div class="rx ${pc}">
   <div class="rh"><div><div class="dn">${esc(s.doctor)}</div><div class="dg">${esc(s.degree)}</div><div class="sp">${esc(s.spec)}</div>${s.reg?`<div class="rg">${esc(s.reg)}</div>`:''}</div>
    <div class="rh-r"><b>${esc(s.chamber)}</b><div>${esc(s.address)}</div><div>${esc(s.hours)}</div>${s.phone?`<div>${esc(s.phone)}</div>`:''}</div></div>
-  <div class="pt"><div class="w2"><span>Name</span><b>${esc(a.name)}</b></div><div><span>Age / Sex</span>${bn(ageText(a))} / ${sex}</div><div><span>Date</span>${bn(fmtD(a.date))}</div><div><span>ID · SL</span>${bn(a.pid)} · ${bn(a.serial)}</div></div>
+  <div class="pt"><div class="w2"><span>Name</span><b>${esc(a.name)}</b></div><div><span>Age / Sex</span>${bn(ageText(a))}${a.wt?' · '+bn(a.wt)+' kg':''} / ${sex}</div><div><span>Date</span>${bn(fmtD(a.date))}</div><div><span>ID · SL</span>${bn(a.pid)} · ${bn(a.serial)}</div></div>
   ${body}
   ${sigHTML(a4)}
   <div class="ft">${a4?(s.phone?'সিরিয়ালের জন্য কল করুন '+esc(s.phone):''):`<b>${esc(s.chamber)}</b><br>${esc(s.address)}<br>${esc(s.hours)}<br>${s.phone?'সিরিয়ালের জন্য কল করুন '+esc(s.phone):''}`}</div></div>`;
@@ -674,7 +791,7 @@ function tokenHTML(a,paper){
   const s=S.settings,pc=paper==='a4'?'a4':paper==='58'?'p58':'p80';
   return `<div class="rx ${pc} tk" ${paper==='a4'?'style="width:320px"':''}><div class="dn">${esc(s.chamber)}</div><div>${esc(s.doctor)}</div><div style="border-top:1px dashed #000;margin:6px 0"></div>
   <div>সিরিয়াল নং</div><div class="sn">${bn(a.serial)}</div>
-  <div><b>${esc(a.name)}</b></div><div>${bn(ageText(a))} · আইডি ${bn(a.pid)}</div><div>তারিখ: ${bn(fmtD(a.date))}</div>
+  <div><b>${esc(a.name)}</b></div><div>${bn(ageText(a))}${a.wt?' · '+bn(a.wt)+' কেজি':''} · আইডি ${bn(a.pid)}</div><div>তারিখ: ${bn(fmtD(a.date))}</div>
   <div style="margin-top:4px">ফি: ৳${bn(a.fee)} ${a.paid?'(পরিশোধিত)':'(বাকি)'}</div><div style="border-top:1px dashed #000;margin-top:6px;padding-top:4px;font-size:.85em">${esc(s.address)}</div></div>`;
 }
 function doPrint(html,paper){
@@ -842,12 +959,12 @@ const ACT={
  lookup(){const p=findPatient($('#b_pid').value);if(p)fillFrom(p);else $('#b_found').textContent='এই আইডি/ফোনে কোনো রোগী নেই — নতুন রোগী হিসেবে যোগ হবে'},
  savebook(b){
    const name=$('#b_name').value.trim();if(!name){toast('রোগীর নাম লিখুন');$('#b_name').focus();return}
-   const f={name,phone:$('#b_phone').value.trim(),gender:$('#b_gender').value,age:$('#b_age').value.trim(),months:$('#b_months').value.trim(),type:$('#b_type').value,fee:+$('#b_fee').value||0,date:$('#b_date').value||V.date};
+   const f={name,phone:$('#b_phone').value.trim(),gender:$('#b_gender').value,age:$('#b_age').value.trim(),months:$('#b_months').value.trim(),wt:$('#b_wt').value.trim(),type:$('#b_type').value,fee:+$('#b_fee').value||0,date:$('#b_date').value||V.date};
    const id=b.dataset.id;
    let pid=$('#b_pid').value.trim();
    let p=findPatient(pid)||(f.phone&&S.patients.find(x=>x.phone===f.phone&&x.name===f.name));
-   if(!p){pid=String(++S.counter);p={id:pid,name:f.name,gender:f.gender,age:f.age,phone:f.phone};S.patients.push(p)}
-   else{pid=p.id;Object.assign(p,{name:f.name,gender:f.gender,age:f.age||p.age,phone:f.phone||p.phone})}
+   if(!p){pid=String(++S.counter);p={id:pid,name:f.name,gender:f.gender,age:f.age,phone:f.phone,wt:f.wt};S.patients.push(p)}
+   else{pid=p.id;Object.assign(p,{name:f.name,gender:f.gender,age:f.age||p.age,phone:f.phone||p.phone,wt:f.wt||p.wt})}
    if(id){const a=getAppt(id);Object.assign(a,f,{pid})}
    else{const serial=Math.max(0,...S.appts.filter(a=>a.date===f.date).map(a=>a.serial))+1;
      S.appts.push({id:uid(),serial,pid,...f,paid:false,status:'appointed',rx:newRx()});V.date=f.date}
@@ -884,6 +1001,20 @@ const ACT={
  medpick(b){addMed(window._res[+b.dataset.i])},
  medcustom(b){const p=parsePrefix(MQ);addMed({brand:p.name,strength:'',form:b.dataset.f,generic:''})},
  meform(b){const m=curRx().meds[ME],old=medCat(m.form);m.form=b.dataset.v;const nc=medCat(m.form);if(nc!==old||nc==='drop'){const d=catDefaults(m.form);if(d){m.dose=d.dose;m.timing=d.timing}}save();openMedEdit(ME)},
+ pedcalc(){const a=getAppt(V.rxId);const w=$('#ped_wt').value.trim();a.wt=w;const p=getPt(a.pid);if(p)p.wt=w;save();if(PEDST.standalone)openPedCalc();else openMedEdit(ME)},
+ pedest(){const a=getAppt(V.rxId);a.wt=String(estWeight(ageMonths(a)));const p=getPt(a.pid);if(p)p.wt=a.wt;save();toast('আনুমানিক ওজন বসানো হয়েছে — সম্ভব হলে প্রকৃত ওজন দিন');if(PEDST.standalone)openPedCalc();else openMedEdit(ME)},
+ pedn(b){const r=PEDST.standalone?PED.find(x=>x.id===PEDST.id):pedFind(curRx().meds[ME]);PEDST.rid=r.id;PEDST.n=+b.dataset.v;PEDST.standalone?openPedCalc():openMedEdit(ME)},
+ pedconc(b){PEDST.conc=+b.dataset.v;PEDST.standalone?openPedCalc():openMedEdit(ME)},
+ pedform(b){PEDST.form=b.dataset.v;PEDST.standalone?openPedCalc():0},
+ pedtab(b){PEDST.tabmg=+b.dataset.v;openPedCalc()},
+ pedapply(b){const m=curRx().meds[ME],a=getAppt(V.rxId),r=pedFind(m);if(!r)return;const res=PEDST.last;if(!res)return;
+  if(b.dataset.s==='ors'){m.dose=res.ors;m.timing='';save();openMedEdit(ME);return}
+  const x=b.dataset.s==='w'?res.w:res.a;if(!x)return;const n=b.dataset.s==='w'?res.w.n:res.a.n;
+  m.dose=pedDoseStr(x.prac,n);
+  const dd=(r.kg&&r.kg.days)||r.days;if(dd){m.n=String(dd);m.u='দিন'}
+  save();toast('ডোজ বসানো হয়েছে — প্রয়োজনে বদলান');openMedEdit(ME)},
+ pedopen(){PEDST={standalone:true,id:PEDST.id||'para',form:'syr'};openPedCalc()},
+ pedsel(){PEDST.id=$('#ped_sel').value;PEDST.conc=0;PEDST.tabmg=0;PEDST.n=0;openPedCalc()},
  mslot(b){const m=curRx().meds[ME];const sl=parseSlots(m.dose)||['0','0','0','0'];sl[+b.dataset.s]=b.dataset.v;m.dose=buildSlots(sl);save();openMedEdit(ME)},
  msyr(b){const m=curRx().meds[ME];const mm=String(m.dose).match(/^(.+?) করে দিনে (.+?) বার$/);let a=mm?mm[1]:'১ চামচ',t=mm?mm[2]:'৩';if(b.dataset.k==='a')a=b.dataset.v;else t=b.dataset.v;m.dose=`${a} করে দিনে ${t} বার`;save();openMedEdit(ME)},
  minj(b){const m=curRx().meds[ME];const mm=String(m.dose).match(/^(.+?) করে (.+)$/);let q=mm?mm[1]:'১টি',i=mm?mm[2]:'দিনে ১ বার';if(b.dataset.k==='q')q=b.dataset.v;else i=b.dataset.v;m.dose=`${q} করে ${i}`;save();openMedEdit(ME)},
@@ -943,6 +1074,7 @@ const INP={
  pnote(e){curRx()[P.k][+e.target.dataset.i].n=e.target.value;save()},
  mq2(e){MQ=e.target.value;drawMedRes()},
  me(e){const m=curRx().meds[ME];m[e.target.dataset.k]=e.target.value;save()},
+ pedsel(e){PEDST.id=e.target.value;PEDST.conc=0;PEDST.tabmg=0;PEDST.n=0;openPedCalc()},
  fun(e){curRx().fu.n=e.target.value;save()},
  fuu(e){curRx().fu.u=e.target.value;save()},
  sigshow(e){S.settings.sigShow=e.target.checked;save()},
