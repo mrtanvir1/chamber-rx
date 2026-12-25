@@ -1728,6 +1728,19 @@ document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.datase
  ['imgIn','imgCam'].forEach(id=>$('#'+id).addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';addImgs(fs)}));
 $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.settings||!o.appts)throw 0;const im=o._imgs||[];delete o._imgs;S=Object.assign(defState(),o);save();im.forEach(x=>imgPut(x).catch(()=>{}));render();toast('ব্যাকআপ লোড হয়েছে'+(im.length?' (ছবি '+bn(im.length)+' টি সহ)':''))}catch(x){toast('ফাইলটি সঠিক ব্যাকআপ নয়')}};r.readAsText(f);e.target.value=''});
 render();if(S.settings.pin)showLock();
+/* ব্যাক বাটন: স্তর ধরে ফিরে যাওয়া */
+(function(){let armed=false,tm=null;try{history.replaceState({g:0},'');history.pushState({g:1},'')}catch(e){return}
+ window.addEventListener('popstate',()=>{const re=()=>{try{history.pushState({g:1},'')}catch(e){}};
+  const lock=$('#lock'),md=$('#modal'),vw=$('#view');
+  if(lock&&lock.style.display!=='none'){re();return}
+  if(md&&md.classList.contains('open')){ACT.closepick();re();return}
+  if(vw&&vw.classList.contains('open')){
+   if(V.docHtml)ACT.docback();else if(V.queue)ACT.qclose();else if(V.previewId&&V.rxId)ACT.backedit({dataset:{id:V.previewId}});else closeView();
+   re();return}
+  if(V.tab!=='appt'){V.tab='appt';render();re();return}
+  if(!armed){armed=true;toast('বের হতে আবার ব্যাক চাপুন');clearTimeout(tm);tm=setTimeout(()=>{armed=false},2000);re();return}
+  history.back()})})();
+
 /* PWA: manifest.json না থাকলে (শুধু index.html আপলোড হলে) নিজেই manifest বানায় */
 (async()=>{
   if(!/^https?:/.test(location.protocol))return;
