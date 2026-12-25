@@ -422,7 +422,7 @@ function vPat(){
   <div class="muted" style="margin-bottom:8px">মোট রোগী: ${bn(S.patients.length)}</div>
   ${l.map(p=>{const vis=S.appts.filter(a=>a.pid===p.id).sort((a,b)=>b.date.localeCompare(a.date)||b.serial-a.serial);
     return `<div class="card"><div class="ptbox"><div style="min-width:0"><div class="pn">${esc(p.name)}</div><div class="meta">আইডি ${bn(p.id)} · ${p.age?bn(p.age)+' বছর · ':''}${p.gender==='Male'?'পুরুষ':p.gender==='Female'?'মহিলা':'অন্যান্য'}${p.phone?' · '+esc(p.phone):''}</div></div>
-    <div class="row"><button class="btn pri sm" data-act="bookpt" data-id="${p.id}">নতুন অ্যাপয়েন্টমেন্ট</button><button class="btn sm" data-act="vtrend" data-pid="${p.id}">📈 ভাইটাল</button><button class="btn sm" data-act="vax" data-pid="${p.id}">💉 টিকা</button></div></div>${p.allergy?`<div class="meta"><b style="color:var(--bad)">অ্যালার্জি:</b> ${esc(p.allergy)}</div>`:''}
+    <div class="row"><button class="btn pri sm" data-act="bookpt" data-id="${p.id}">নতুন অ্যাপয়েন্টমেন্ট</button><button class="btn sm" data-act="vtrend" data-pid="${p.id}">📈 ভাইটাল</button><button class="btn sm" data-act="vax" data-pid="${p.id}">💉 টিকা</button><button class="btn sm" data-act="ptfile" data-pid="${p.id}">📁 ফাইল</button></div></div>${p.allergy?`<div class="meta"><b style="color:var(--bad)">অ্যালার্জি:</b> ${esc(p.allergy)}</div>`:''}
     ${vis.length?`<div class="lbl">ভিজিট ইতিহাস (${bn(vis.length)})</div>`+vis.map(a=>`<div class="row" style="padding:4px 0;border-top:1px dashed var(--line)"><span class="grow">${fmtD(a.date)} · ${a.rx.dx.map(d=>esc(d.t)).join(', ')||'<span class="muted">রোগনির্ণয় নেই</span>'}</span><button class="btn sm" data-act="preview" data-id="${a.id}">দেখুন</button></div>`).join(''):''}<div class="pimgs" data-pid="${p.id}"></div></div>`}).join('')||'<div class="card muted">কোনো রোগী পাওয়া যায়নি।</div>'}`;
 }
 
@@ -457,6 +457,7 @@ function vSet(){
   <div class="card"><h3>প্রেসক্রিপশন টেমপ্লেট (${bn(S.templates.length)})</h3>
   ${S.templates.map((t,i)=>`<div class="row" style="padding:4px 0"><span class="grow">${esc(t.name)}</span><button class="btn sm bad" data-act="deltpl" data-i="${i}">মুছুন</button></div>`).join('')||'<div class="muted">প্রেসক্রিপশন এডিটরে "টেমপ্লেট সেভ করুন" চাপলে এখানে জমা হবে।</div>'}</div>
   ${feeChCard()}
+  ${qrCard()}
   ${pinCard()}
   ${accountCard()}
   ${pwaCard()}
@@ -483,7 +484,7 @@ function drawRx(){
   <div class="sec"><h4>Advices <button data-act="pick" data-k="adv" aria-label="উপদেশ যোগ">+</button></h4>${r.adv.length?`<ul>${r.adv.map(i=>`<li>${esc(i.t)}${i.n?` <small>→ ${esc(i.n)}</small>`:''}</li>`).join('')}</ul>`:''}</div>
   <div class="sec"><h4>রিপোর্ট / আগের প্রেসক্রিপশনের ছবি <span><button data-act="imgcam" aria-label="ক্যামেরা">📷</button> <button data-act="imgadd" aria-label="গ্যালারি থেকে">+</button></span></h4><div class="thmrow" id="imgbox"><div class="muted" style="font-size:13px">লোড হচ্ছে…</div></div></div>
   <div class="sec"><h4>Follow up</h4><div class="chips" style="margin-top:6px">${[1,7,15,30,90,180].map(n=>`<button class="chip ${r.fu.n==n&&r.fu.u==='দিন'?'on':''}" data-act="fuq" data-v="${n}">${bn(n)} দিন</button>`).join('')}</div><div class="row" style="margin-top:6px"><input id="fu_n" data-in="fun" inputmode="numeric" value="${esc(r.fu.n)}" placeholder="সংখ্যা" style="width:90px"><select data-in="fuu" style="width:auto">${['দিন','সপ্তাহ','মাস','বছর'].map(u=>`<option ${r.fu.u===u?'selected':''}>${u}</option>`).join('')}</select><span class="muted">পর দেখা করবেন</span></div>${r.fu.n?`<div class="muted" style="font-size:13px;margin-top:4px">পরবর্তী তারিখ: <b>${bn(fmtD(fuDate(a)))}</b></div>`:''}</div>
-  <div class="sec"><h4>অতিরিক্ত নোট</h4><textarea rows="2" data-in="rxnote" placeholder="প্রিন্টে আসবে">${esc(r.note)}</textarea></div>
+  <div class="sec"><h4>অতিরিক্ত নোট <span><button data-act="mic" data-t="textarea[data-in=rxnote]" aria-label="ভয়েস">🎤</button></span></h4><textarea rows="2" data-in="rxnote" placeholder="প্রিন্টে আসবে">${esc(r.note)}</textarea></div>
   <div class="row" style="margin-top:12px"><span class="muted">পেপার</span>${paperSel(S.settings.paper,'paper2')}<span class="muted">ডিজাইন</span>${styleSel()}</div>
   <div class="row" style="margin-top:8px"><button class="btn pri" data-act="preview" data-id="${a.id}">প্রিভিউ ও প্রিন্ট</button><button class="btn go" data-act="savedone" data-id="${a.id}">সংরক্ষণ ও দেখা শেষ</button><button class="btn" data-act="savetpl">টেমপ্লেট সেভ করুন</button></div></div></div>`;
 }
@@ -498,7 +499,7 @@ const OEVALS={'Temperature':['99°F','100°F','101°F','102°F','103°F','104°F
 let P={k:'cc',q:''};
 function sugList(k){return [...(S.sug[k]||[]),...SUG[k]]}
 function openPick(k){P={k,q:''};modal(`<div class="mh"><b>${k==='adv'?'Advices':SEC[k]}</b><button class="x" data-act="closepick">×</button></div>
-  <input id="pq" data-in="pq2" placeholder="খুঁজুন বা নতুন লিখুন…" autocomplete="off">
+  <div class="row"><input id="pq" class="grow" data-in="pq2" placeholder="খুঁজুন বা নতুন লিখুন…" autocomplete="off"><button class="btn sm" data-act="mic" data-t="#pq">🎤</button></div>
   <div class="lbl">সাজেস্টেড</div><div id="pk-sug" class="chips"></div><div class="lbl">নির্বাচিত</div><div id="pk-sel"></div>
   <div style="margin-top:12px"><button class="btn pri" data-act="closepick">সম্পন্ন</button></div>`);drawPick()}
 function drawPick(){
@@ -1010,6 +1011,7 @@ function vAcc(){const m=V.accM||todayISO().slice(0,7),t=todayISO();
   <div class="g2"><div><label class="f">পরিমাণ (৳)</label><input id="ex_amt" inputmode="numeric"></div><div><label class="f">নোট</label><input id="ex_note"></div></div>
   <button class="btn pri" style="margin-top:8px" data-act="exadd">যোগ করুন</button>
   ${ex.length?`<div class="lbl" style="margin-top:10px">এই মাসের খরচ</div>`+ex.slice().sort((x,y)=>y.date.localeCompare(x.date)).map(e=>`<div class="row" style="padding:4px 0;border-top:1px dashed var(--line)"><span class="grow">${bn(fmtD(e.date))} · ${esc(e.cat)}${e.note?' · '+esc(e.note):''}</span><b>৳${bn(e.amt)}</b><button class="btn sm bad" data-act="exdel" data-id="${e.id}">×</button></div>`).join(''):''}</div>
+  ${dxStatsHTML(m)}
   <div class="card"><h3>দিন অনুযায়ী</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left"><th>তারিখ</th><th>রোগী</th><th>আয়</th><th>খরচ</th></tr>
   ${Object.keys(days).sort().reverse().map(d=>`<tr style="border-top:1px solid var(--line)"><td>${bn(fmtD(d))}</td><td>${bn(days[d].n)}</td><td>৳${bn(days[d].i)}</td><td>৳${bn(days[d].e)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">এই মাসে কোনো তথ্য নেই</td></tr>'}</table></div></div>`}
 
@@ -1065,7 +1067,115 @@ function sendModal(a,title,msg){
   <div class="row" style="margin-top:10px"><button class="btn go" data-act="sendwa">WhatsApp</button><button class="btn" data-act="sendsms">SMS</button><button class="btn" data-act="sendcopy">কপি</button>${title.indexOf('প্রেসক্রিপশন')>=0?`<button class="btn info" data-act="sendpdf" data-id="${a.id}">PDF বানিয়ে শেয়ার</button>`:''}</div>
   <p class="muted" style="font-size:12px;margin:8px 0 0">মোবাইল নম্বর ছাড়া WhatsApp খুললে নিজে কন্টাক্ট বেছে নিতে পারবেন।</p>`)}
 
-let TOOLS_EXTRA=`<button class="tool" data-act="queue"><span>📺</span>সিরিয়াল স্ক্রিন<small>এখন চলছে / পরবর্তী</small></button>`;
+
+/* ================= STAGE F: QR, ফাইল, রিপোর্ট, হ্যান্ডআউট, ক্রনিক, স্যাম্পল, ভয়েস ================= */
+const QR=(function(){
+ const ECC=[0,7,10,15,20,26,18,20,24,30,18,20,24,26,30,22],BLK=[0,1,1,1,1,1,2,2,2,2,4,4,4,4,4,6];
+ const raw=v=>{let r=(16*v+128)*v+64;if(v>=2){const n=Math.floor(v/7)+2;r-=(25*n-10)*n-55;if(v>=7)r-=36}return r};
+ const dcw=v=>Math.floor(raw(v)/8)-ECC[v]*BLK[v];
+ const EXP=[],LOG=[];{let x=1;for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11D}for(let i=255;i<512;i++)EXP[i]=EXP[i-255]}
+ const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+ function gen(d){let r=[1];for(let i=0;i<d;i++){const n=new Array(r.length+1).fill(0);for(let j=0;j<r.length;j++){n[j]^=r[j];n[j+1]^=mul(r[j],EXP[i])}r=n}return r}
+ function rem(data,g){const d=g.length-1,res=new Array(d).fill(0);for(const b of data){const f=b^res.shift();res.push(0);if(f)for(let i=0;i<d;i++)res[i]^=mul(g[i+1],f)}return res}
+ function make(bytes){let v=1;for(;v<=15;v++){const cb=v<10?8:16;if(4+cb+bytes.length*8<=dcw(v)*8)break}if(v>15)return null;
+  const bits=[],put=(val,n)=>{for(let i=n-1;i>=0;i--)bits.push((val>>>i)&1)};put(4,4);put(bytes.length,v<10?8:16);bytes.forEach(b=>put(b,8));
+  const cap=dcw(v)*8;put(0,Math.min(4,cap-bits.length));while(bits.length%8)bits.push(0);
+  const data=[];for(let i=0;i<bits.length;i+=8){let x=0;for(let j=0;j<8;j++)x=x*2+bits[i+j];data.push(x)}for(let pad=0xEC;data.length<dcw(v);pad^=0xEC^0x11)data.push(pad);
+  const nb=BLK[v],el=ECC[v],rc=Math.floor(raw(v)/8),ns=nb-rc%nb,sl=Math.floor(rc/nb),g=gen(el),blocks=[];
+  for(let i=0,k=0;i<nb;i++){const len=sl-el+(i<ns?0:1),dat=data.slice(k,k+len);k+=len;const e=rem(dat,g);if(i<ns)dat.push(0);blocks.push(dat.concat(e))}
+  const cw=[];for(let i=0;i<blocks[0].length;i++)blocks.forEach((b,j)=>{if(i!==sl-el||j>=ns)cw.push(b[i])});
+  const n=v*4+17,M=[],F=[];for(let y=0;y<n;y++){M.push(new Array(n).fill(false));F.push(new Array(n).fill(false))}
+  const fn=(x,y,d)=>{M[y][x]=d;F[y][x]=true};
+  for(let i=0;i<n;i++){fn(6,i,i%2===0);fn(i,6,i%2===0)}
+  const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy)),x=cx+dx,y=cy+dy;if(x>=0&&x<n&&y>=0&&y<n)fn(x,y,d!==2&&d!==4)}};
+  finder(3,3);finder(n-4,3);finder(3,n-4);
+  const na=v===1?0:Math.floor(v/7)+2;let pos=[];if(na){const step=Math.ceil((v*4+4)/(na*2-2))*2;pos=[6];for(let p=n-7;pos.length<na;p-=step)pos.splice(1,0,p)}
+  for(let a=0;a<pos.length;a++)for(let b=0;b<pos.length;b++){if((a===0&&b===0)||(a===0&&b===pos.length-1)||(a===pos.length-1&&b===0))continue;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)fn(pos[a]+dx,pos[b]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}
+  const fmt=m=>{const d=(1<<3)|m;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=((d<<10)|r)^0x5412,g=i=>((b>>>i)&1)!==0;
+   for(let i=0;i<=5;i++)fn(8,i,g(i));fn(8,7,g(6));fn(8,8,g(7));fn(7,8,g(8));for(let i=9;i<15;i++)fn(14-i,8,g(i));
+   for(let i=0;i<8;i++)fn(n-1-i,8,g(i));for(let i=8;i<15;i++)fn(8,n-15+i,g(i));fn(8,n-8,true)};
+  fmt(0);
+  if(v>=7){let r=v;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const b=(v<<12)|r;for(let i=0;i<18;i++){const t=((b>>>i)&1)!==0,a=n-11+i%3,c=Math.floor(i/3);fn(a,c,t);fn(c,a,t)}}
+  let k=0;for(let right=n-1;right>=1;right-=2){if(right===6)right=5;for(let vert=0;vert<n;vert++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?n-1-vert:vert;if(!F[y][x]&&k<cw.length*8){M[y][x]=((cw[k>>>3]>>>(7-(k&7)))&1)!==0;k++}}}
+  const MASK=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  const apply=m=>{for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!F[y][x]&&MASK[m](x,y))M[y][x]=!M[y][x]};
+  const pen=()=>{let p=0;const lines=[];for(let y=0;y<n;y++){lines.push(M[y].map(b=>b?1:0).join(''))}for(let x=0;x<n;x++){let t='';for(let y=0;y<n;y++)t+=M[y][x]?1:0;lines.push(t)}
+   lines.forEach(t=>{const m=t.match(/0{5,}|1{5,}/g);if(m)m.forEach(r=>p+=3+r.length-5);let i=-1;while((i=t.indexOf('10111010000',i+1))>=0)p+=40;i=-1;while((i=t.indexOf('00001011101',i+1))>=0)p+=40});
+   for(let y=0;y<n-1;y++)for(let x=0;x<n-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3}
+   let dk=0;M.forEach(r=>r.forEach(b=>{if(b)dk++}));p+=(Math.ceil(Math.abs(dk*20-n*n*10)/(n*n))-1)*10;return p};
+  let best=0,bp=1e9;for(let m=0;m<8;m++){apply(m);fmt(m);const pp=pen();if(pp<bp){bp=pp;best=m}apply(m)}
+  apply(best);fmt(best);return {n,M,v,mask:best,cw,F}}
+ const utf8=t=>Array.from(new TextEncoder().encode(t));
+ function svg(text,px){let b=utf8(text);let q=make(b);while(!q&&b.length>20){b=b.slice(0,b.length-10);q=make(b)}if(!q)return'';const n=q.n,z=2;let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.M[y][x])d+=`M${x+z},${y+z}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*z} ${n+2*z}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
+ return {make,svg,dcw,utf8,raw}})();
+function qrPayload(a){const s=S.settings,r=fixRx(a.rx),L=['Rx '+a.date+' '+(a.pid||''),a.name+(a.age?' '+a.age+'y':'')];
+  if(r.dx.length)L.push('Dx: '+r.dx.map(x=>x.t).join(', '));r.meds.forEach((m,i)=>L.push((i+1)+'. '+plainName(m)+' '+m.dose+(m.timing?' '+m.timing:'')+' '+durText(m,true)));
+  const fd=fuDate(a);if(fd)L.push('F/U '+fd);if(s.phone)L.push(String(s.phone));return L.join('\n')}
+(function(){const f=window.rxHTML;if(typeof f!=='function')return;window.rxHTML=function(a,...r){const h=f.call(this,a,...r);if(!S.settings.qr)return h;
+  const q=QR.svg(qrPayload(a),a&&r[0]==='a4'?84:70);if(!q)return h;const i=h.lastIndexOf('</div>');return h.slice(0,i)+`<div class="rxqr" style="text-align:right;padding:2px 10px 6px;font-size:9px;color:#444">${q}</div>`+h.slice(i)}})();
+
+/* ---- নতুন ডকুমেন্ট ধরন ---- */
+const dummyA=()=>({id:'_x',_dummy:1,pid:'',name:'',gender:'',date:todayISO(),serial:'',rx:newRx()});
+const DOCX={};
+const ccol=(h)=>`<th style="text-align:left;border-bottom:1px solid #999;padding:3px 6px">${h}</th>`,cc=(h)=>`<td style="border-bottom:1px solid #ddd;padding:3px 6px;vertical-align:top">${h}</td>`;
+DOCX.ptfile=function(a){const p=getPt(a.pid)||{},vis=S.appts.filter(x=>x.pid===a.pid).sort((x,y)=>y.date.localeCompare(x.date)||y.serial-x.serial);
+  const vt=vis.slice(0,12).map(x=>({d:x.date,v:vitalsOf(x)})).filter(o=>Object.keys(o.v).length);
+  const tbl=vt.length?`<div class="lbl" style="margin:10px 0 4px"><b>ভাইটাল ও ওজন</b></div><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr>${['তারিখ','BP','পালস','সুগার','ওজন'].map(ccol).join('')}</tr>${vt.map(o=>`<tr>${cc(bn(fmtD(o.d)))}${cc(o.v.sys?bn(o.v.sys)+'/'+bn(o.v.dia):'-')}${cc(o.v.pulse?bn(o.v.pulse):'-')}${cc(o.v.sugar?bn(o.v.sugar):'-')}${cc(o.v.wt?bn(o.v.wt)+' কেজি':'-')}</tr>`).join('')}</table>`:'';
+  const vh=vis.slice(0,25).map(x=>{const r=fixRx(x.rx);return `<div style="margin-top:9px;padding-top:6px;border-top:1px solid #ccc;font-size:13px"><b>${bn(fmtD(x.date))}</b>${r.dx.length?' — '+esc(r.dx.map(d=>d.t).join(', ')):''}
+   ${r.cc.length?`<div><i>অভিযোগ:</i> ${esc(r.cc.map(d=>d.t).join(', '))}</div>`:''}${r.meds.length?`<ol style="margin:3px 0 0;padding-left:20px">${r.meds.map(m=>`<li>${esc(plainName(m))} — ${esc(m.dose)} ${esc(m.timing||'')} ${esc(durText(m))}</li>`).join('')}</ol>`:''}${r.inv.length?`<div><i>পরীক্ষা:</i> ${esc(r.inv.map(d=>d.t).join(', '))}</div>`:''}${r.adv.length?`<div><i>পরামর্শ:</i> ${esc(r.adv.map(d=>d.t).join('; '))}</div>`:''}</div>`}).join('');
+  return docPage(a,'রোগীর স্বাস্থ্য সারাংশ',`<div style="font-size:13.5px">মোট ভিজিট: <b>${bn(vis.length)}</b>${vis.length?' · প্রথম: '+bn(fmtD(vis[vis.length-1].date)):''}${p.allergy?`<div style="color:#b00020"><b>অ্যালার্জি:</b> ${esc(p.allergy)}</div>`:''}</div>${tbl}${vh}`)};
+const HAND=[
+{k:'dm',t:'ডায়াবেটিস — খাবার ও জীবনযাপন',g:[['যা খাবেন',['লাল চালের ভাত বা আটার রুটি — পরিমাণ মেপে (এক বেলায় সাধারণত ১ কাপ ভাত বা ২টি রুটি, ডাক্তারের পরামর্শমতো)','প্রচুর সবজি (শাক, লাউ, করলা, ঢেঁড়স, পটল), ডাল, মাছ, ডিম','টক জাতীয় ও কম মিষ্টি ফল পরিমিত (পেয়ারা, আপেল, জাম্বুরা)','দিনে ৮–১০ গ্লাস পানি']],['যা এড়াবেন',['চিনি, গুড়, মিষ্টি, কোমল পানীয়, ফলের রস, কেক-বিস্কুট','ভাজাপোড়া ও ফাস্টফুড','এক বেলায় বেশি ভাত বা সাদা রুটি/পাউরুটি']],['ব্যায়াম ও যত্ন',['প্রতিদিন কমপক্ষে ৩০ মিনিট দ্রুত হাঁটা','খাবারের সময় ও ওষুধের সময় ঠিক রাখুন; খাবার বাদ দিয়ে ওষুধ খাবেন না','প্রতিদিন পা পরীক্ষা করুন, খালি পায়ে হাঁটবেন না','নিয়মিত সুগার মাপুন ও লিখে রাখুন']],['কখন দ্রুত ডাক্তার দেখাবেন',['অতিরিক্ত ঘাম, কাঁপুনি, মাথা ঘোরা বা অজ্ঞান ভাব (সুগার কমে যাওয়ার লক্ষণ)','অতিরিক্ত পিপাসা-প্রস্রাব, বমি বা অস্বাভাবিক ঘুমঘুম ভাব','পায়ে ঘা যা সারছে না']]]},
+{k:'htn',t:'উচ্চ রক্তচাপ — খাবার ও জীবনযাপন',g:[['যা খাবেন',['টাটকা সবজি, ফল, ডাল, মাছ','কম ফ্যাটের দুধ/দই পরিমিত','খাবারে লবণ কম — রান্নায় সামান্য, পাতে বাড়তি লবণ নয়']],['যা এড়াবেন',['কাঁচা লবণ, আচার, চানাচুর, প্যাকেট ও প্রক্রিয়াজাত খাবার, শুঁটকি','ভাজাপোড়া ও চর্বিযুক্ত লাল মাংস বেশি','ধূমপান ও তামাক (জর্দা/গুল সহ)']],['ব্যায়াম ও যত্ন',['প্রতিদিন ৩০–৪০ মিনিট হাঁটা','ওজন নিয়ন্ত্রণে রাখুন, দুশ্চিন্তা কমান, পর্যাপ্ত ঘুমান','ওষুধ ভালো লাগলেও নিজে থেকে বন্ধ করবেন না','নিয়মিত রক্তচাপ মেপে লিখে রাখুন']],['কখন দ্রুত ডাক্তার/হাসপাতালে যাবেন',['তীব্র মাথাব্যথা, বুকে ব্যথা বা শ্বাসকষ্ট','হঠাৎ মুখ বেঁকে যাওয়া, হাত-পা দুর্বল বা কথা জড়িয়ে যাওয়া','চোখে ঝাপসা দেখা বা অজ্ঞান ভাব']]]},
+{k:'ckd',t:'কিডনি রোগ — সতর্কতা ও খাবার',g:[['সাধারণ নিয়ম',['লবণ কম খান; প্যাকেট ও প্রক্রিয়াজাত খাবার এড়ান','প্রোটিন, পটাশিয়াম ও ফসফরাসের পরিমাণ আপনার কিডনির অবস্থা অনুযায়ী ডাক্তার/পুষ্টিবিদ ঠিক করে দেবেন — সেটা মেনে চলুন','পানি কতটুকু খাবেন তা ডাক্তারের নির্দেশমতো']],['যা এড়াবেন',['ডাক্তারের পরামর্শ ছাড়া ব্যথার ওষুধ (যেমন ডাইক্লোফেনাক, আইবুপ্রোফেন, ন্যাপ্রক্সেন) ও হারবাল/কবিরাজি ওষুধ','ধূমপান']],['নিয়মিত করণীয়',['রক্তচাপ ও সুগার নিয়ন্ত্রণে রাখুন','নির্ধারিত সময়ে কিডনি পরীক্ষা (সিরাম ক্রিয়েটিনিন, প্রস্রাব) করান','ওজন, প্রস্রাবের পরিমাণ ও পা ফোলা লক্ষ্য করুন']],['কখন দ্রুত ডাক্তার দেখাবেন',['প্রস্রাব হঠাৎ খুব কমে যাওয়া','মুখ-পা বেশি ফোলা, শ্বাসকষ্ট','বমি-বমি ভাব বা অতিরিক্ত দুর্বলতা']]]},
+{k:'wt',t:'ওজন কমানোর পরামর্শ',g:[['খাবার',['ভাত/রুটি পরিমিত; সবজি ও প্রোটিন (ডাল, মাছ, ডিম) বেশি','ভাজা, মিষ্টি, কোমল পানীয়, ফাস্টফুড বাদ বা কমিয়ে দিন','ধীরে চিবিয়ে খান; রাতে হালকা খাবার; খাবারের মাঝে বাড়তি নাশতা নয়']],['ব্যায়াম',['সপ্তাহে ৫ দিন, দিনে ৪৫ মিনিট দ্রুত হাঁটা বা সাইকেল','লিফটের বদলে সিঁড়ি ব্যবহার করুন']],['লক্ষ্য',['ধীরে ধীরে কমান — সপ্তাহে আধা থেকে এক কেজি','সপ্তাহে একবার একই সময়ে ওজন মাপুন ও লিখে রাখুন','পর্যাপ্ত ঘুম (৭–৮ ঘণ্টা)']]]},
+{k:'gerd',t:'গ্যাস্ট্রিক/অ্যাসিডিটির পরামর্শ',g:[['যা করবেন',['নির্দিষ্ট সময়ে অল্প অল্প করে খান; খাবার বাদ দেবেন না','খাওয়ার পর কমপক্ষে ২–৩ ঘণ্টা পর শোবেন; ঘুমানোর সময় মাথা একটু উঁচু রাখুন','ওজন বেশি হলে কমান']],['যা এড়াবেন',['অতিরিক্ত ঝাল-মশলা, তেলে ভাজা, চা-কফি বেশি, কোমল পানীয়','ধূমপান, তামাক, সুপারি','ডাক্তারের পরামর্শ ছাড়া ব্যথার ওষুধ']],['কখন দ্রুত ডাক্তার দেখাবেন',['কালো পায়খানা বা রক্তবমি','খাবার গিলতে কষ্ট, ওজন হঠাৎ কমে যাওয়া','বুকে চাপ ব্যথা বা শ্বাসকষ্ট (এটি হৃদরোগেরও লক্ষণ হতে পারে)']]]},
+{k:'chol',t:'কোলেস্টেরল ও হৃদরোগ প্রতিরোধ',g:[['যা খাবেন',['শাকসবজি, ফল, ডাল, ওটস/লাল আটা','সামুদ্রিক ও নদীর মাছ সপ্তাহে ২–৩ বার','সরিষা/সয়াবিন তেল অল্প পরিমাণে']],['যা এড়াবেন',['ঘি, ডালডা, মাখন, গরু-খাসির চর্বি, মগজ-কলিজা, ডিমের কুসুম বেশি','ভাজাপোড়া, বেকারি খাবার, ফাস্টফুড','ধূমপান ও তামাক']],['জীবনযাপন',['প্রতিদিন ৩০–৪০ মিনিট হাঁটা','ওজন, রক্তচাপ ও সুগার নিয়ন্ত্রণে রাখুন','ডাক্তারের দেওয়া ওষুধ নিয়মিত খান; নির্দিষ্ট সময় পর লিপিড পরীক্ষা করান']],['কখন জরুরি',['বুকে চাপ বা ব্যথা যা বাহু/চোয়ালে ছড়ায়, ঘাম, শ্বাসকষ্ট — সঙ্গে সঙ্গে হাসপাতালে যান']]]},
+{k:'asthma',t:'হাঁপানি/অ্যালার্জি — সতর্কতা',g:[['এড়িয়ে চলুন',['ধুলাবালি, ধোঁয়া, ধূমপান, তীব্র গন্ধ, ঠান্ডা বাতাস','যে জিনিসে আপনার শ্বাসকষ্ট বাড়ে তা চিহ্নিত করে এড়ান','বিছানার চাদর, বালিশ নিয়মিত ধুয়ে রোদে দিন']],['চিকিৎসা',['ইনহেলার ডাক্তারের দেখানো নিয়মে ব্যবহার করুন; ভালো লাগলেও কন্ট্রোলার বন্ধ করবেন না','ইনহেলারের পর কুলকুচি করুন (স্টেরয়েড হলে)','ডাক্তারের পরামর্শে ফ্লু ও নিউমোনিয়ার টিকা নিন']],['কখন দ্রুত হাসপাতালে যাবেন',['ইনহেলারে কাজ না হওয়া বা কথা বলতে কষ্ট','ঠোঁট/নখ নীলচে হওয়া','শ্বাসকষ্ট দ্রুত বাড়া']]]},
+{k:'fever',t:'জ্বর ও ডায়রিয়ায় ঘরোয়া যত্ন',g:[['জ্বর হলে',['বিশ্রাম নিন, প্রচুর পানি, স্যালাইন ও তরল খান','ডাক্তারের নির্দেশমতো প্যারাসিটামল খান; নিজে থেকে এন্টিবায়োটিক নয়','কুসুম গরম পানিতে গা মুছে দিন']],['ডায়রিয়া হলে',['প্রতিবার পাতলা পায়খানার পর খাবার স্যালাইন (ORS) খান','স্বাভাবিক খাবার চালিয়ে যান; শিশুদের বুকের দুধ/খাবার বন্ধ করবেন না','হাত ধোয়া ও বিশুদ্ধ পানি পান করুন']],['কখন দ্রুত ডাক্তার দেখাবেন',['৩ দিনের বেশি জ্বর বা খুব বেশি জ্বর, খিঁচুনি','প্রস্রাব কম, মুখ শুকনো, খুব দুর্বল/ঘুমঘুম ভাব','পায়খানায় রক্ত, বারবার বমি','শ্বাসকষ্ট, গায়ে লালচে দাগ, তীব্র মাথাব্যথা বা ঘাড় শক্ত']]]}];
+DOCX.diet=function(a){const h=HAND.find(x=>x.k===DOC.handk)||HAND[0];
+  return docPage(a,esc(h.t),`<div style="font-size:14.5px;line-height:1.7">${h.g.map(([t,l])=>`<div style="margin-top:8px"><b>${t}</b><ul class="docl">${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}<div style="margin-top:12px;font-size:12px;color:#555">এটি সাধারণ পরামর্শ। আপনার নির্দিষ্ট অবস্থার জন্য ডাক্তারের নির্দেশ অনুসরণ করুন।</div></div>`)};
+function monthStats(m){const L=S.appts.filter(a=>a.date.startsWith(m)&&a.status!=='cancel'),dx={},md={};
+  L.forEach(a=>{const r=fixRx(a.rx);const seen=new Set();r.dx.forEach(d=>{const k=d.t.trim();if(k&&!seen.has(k)){seen.add(k);dx[k]=(dx[k]||0)+1}});(r.meds||[]).forEach(x=>{const k=(x.generic||x.brand||'').trim();if(k)md[k]=(md[k]||0)+1})});
+  const top=o=>Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,10);return {L,dx:top(dx),md:top(md)}}
+function barRows(list,tot){const mx=Math.max(1,...list.map(x=>x[1]));return list.map(([k,v])=>`<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:13px"><span style="width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><span style="flex:1;background:#e8eef0;border-radius:3px;height:10px"><span style="display:block;height:10px;border-radius:3px;background:#0a7d6c;width:${Math.round(v/mx*100)}%"></span></span><b style="width:28px;text-align:right">${bn(v)}</b></div>`).join('')}
+function dxStatsHTML(m){const st=monthStats(m);if(!st.L.length)return '';return `<div class="card"><h3>রোগ ও ওষুধের পরিসংখ্যান</h3><div class="lbl">সবচেয়ে বেশি রোগ</div>${st.dx.length?barRows(st.dx):'<div class="muted">রোগনির্ণয় লেখা হয়নি</div>'}<div class="lbl" style="margin-top:8px">সবচেয়ে বেশি লেখা ওষুধ</div>${st.md.length?barRows(st.md):'<div class="muted">—</div>'}<button class="btn" style="margin-top:8px" data-act="monthly">📄 মাসিক রিপোর্ট (PDF/প্রিন্ট)</button></div>`}
+DOCX.monthly=function(a){const m=V.accM||todayISO().slice(0,7),st=monthStats(m),L=st.L,P=L.filter(x=>x.paid),inc=sumBy(P,net),disc=sumBy(L,x=>+x.disc||0),ex=(S.expenses||[]).filter(e=>e.date.startsWith(m)),exT=sumBy(ex,e=>+e.amt||0);
+  const nw=L.filter(x=>x.type==='New').length,od=L.filter(x=>x.type==='Old').length,male=L.filter(x=>x.gender==='Male').length,fem=L.filter(x=>x.gender==='Female').length,ch=L.filter(x=>isChild(x)).length;
+  const days=new Set(L.map(x=>x.date)).size,dues=sumBy(L.filter(x=>!x.paid),net);
+  const kv=(k,v)=>`<tr>${cc(k)}${cc('<b>'+v+'</b>')}</tr>`;
+  return docPage(a,'মাসিক রিপোর্ট — '+bn(m),`<table style="width:100%;border-collapse:collapse;font-size:14px">${kv('মোট রোগী',bn(L.length))}${kv('কাজের দিন / দিনে গড় রোগী',bn(days)+' / '+bn(days?(L.length/days).toFixed(1):0))}${kv('নতুন / পুরনো',bn(nw)+' / '+bn(od))}${kv('পুরুষ / মহিলা',bn(male)+' / '+bn(fem))}${kv('শিশু (১৫ বছরের নিচে বা ওজন ≤৫০)',bn(ch))}${kv('মোট আয় (আদায়)','৳'+bn(inc))}${kv('ছাড়/মওকুফ','৳'+bn(disc))}${kv('বকেয়া','৳'+bn(dues))}${kv('মোট খরচ','৳'+bn(exT))}${kv('নিট আয়','৳'+bn(inc-exT))}</table>
+  <div style="margin-top:12px"><b>শীর্ষ রোগ</b>${barRows(st.dx)||'—'}</div><div style="margin-top:10px"><b>শীর্ষ ওষুধ (জেনেরিক)</b>${barRows(st.md)||'—'}</div>`)};
+function showDocFree(kind,name){const a=dummyA();V.docApp=a.id;V.docHtml=docBuild(a,kind);V.docName=name+'_'+todayISO();V.rxId=null;
+ $('#view').classList.add('open');$('#view').innerHTML=`<div class="wrap"><div class="vbar"><b>প্রিভিউ</b><div class="row"><button class="btn go" data-act="docprint">প্রিন্ট</button><button class="btn info" data-act="docpdf">PDF</button><button class="btn info" data-act="docpng">PNG</button><button class="btn" data-act="docback">বন্ধ</button></div></div><div class="paper-wrap"><div id="pzo"><div id="pz" style="transform-origin:0 0">${V.docHtml}</div></div></div></div>`;fitPreview();$('#view').scrollTop=0}
+function handPick(a){V.handA=a?a.id:null;modal(`<div class="mh"><b>ডায়েট/জীবনযাপন হ্যান্ডআউট</b><button class="x" data-act="close">×</button></div>${HAND.map(h=>`<div class="card" style="padding:10px;margin-bottom:6px;cursor:pointer" data-act="handgo" data-k="${h.k}"><b>${esc(h.t)}</b></div>`).join('')}`)}
+
+/* ---- ক্রনিক ড্যাশবোর্ড ---- */
+function chronicRows(){const t=todayISO(),out=[];S.patients.forEach(p=>{const vis=S.appts.filter(a=>a.pid===p.id&&a.status!=='cancel').sort((x,y)=>y.date.localeCompare(x.date));if(!vis.length)return;
+  let bp=null,sg=null;for(const a of vis){const v=vitalsOf(a);if(!bp&&v.sys)bp={s:v.sys,d:v.dia,date:a.date};if(!sg&&v.sugar)sg={v:v.sugar,date:a.date};if(bp&&sg)break}
+  if(!bp&&!sg)return;const last=vis[0].date;out.push({p,bp,sg,last,gap:daysBetween(last,t),bph:bp&&(bp.s>=140||bp.d>=90),sgh:sg&&sg.v>=11.1,bpm:bp&&!(bp.s>=140||bp.d>=90)&&(bp.s>=130||bp.d>=80)})});
+  return out.sort((x,y)=>(y.bph|0)+(y.sgh|0)-(x.bph|0)-(x.sgh|0)||y.gap-x.gap)}
+function chronicHTML(){const R=V.chR||'all',all=chronicRows(),f=all.filter(x=>R==='bp'?x.bph:R==='sg'?x.sgh:R==='gap'?x.gap>=60:true);
+  const chip=(k,l,n)=>`<button class="chip ${R===k?'on':''}" data-act="chr" data-v="${k}">${l} (${bn(n)})</button>`;
+  return `<div class="mh"><b>ক্রনিক রোগী — শেষ রিডিং</b><button class="x" data-act="close">×</button></div><div class="chips">${chip('all','সব',all.length)}${chip('bp','BP উচ্চ',all.filter(x=>x.bph).length)}${chip('sg','সুগার উচ্চ',all.filter(x=>x.sgh).length)}${chip('gap','৬০+ দিন আসেননি',all.filter(x=>x.gap>=60).length)}</div>
+  <p class="muted" style="font-size:12px;margin:6px 0">BP ≥১৪০/৯০ = উচ্চ, ১৩০/৮০–এর ওপরে = সীমারেখা; সুগার (RBS) ≥১১.১ = উচ্চ। রিডিং আসে প্রেসক্রিপশনের O/E থেকে (BP, RBS)।</p>
+  ${f.map(x=>`<div class="card" style="padding:8px 10px"><div class="ptbox"><div style="min-width:0"><div class="pn">${esc(x.p.name)}</div><div class="meta">আইডি ${bn(x.p.id)}${x.p.phone?' · '+esc(x.p.phone):''} · শেষ ভিজিট ${bn(x.gap)} দিন আগে</div></div><button class="btn sm" data-act="vtrend" data-pid="${x.p.id}">📈</button></div>
+  <div class="row" style="margin-top:4px;font-size:14px">${x.bp?`<span class="pill" style="${x.bph?'background:#fde0e0;color:#b00020':x.bpm?'background:#fff1d6;color:#8a5a00':''}">BP ${bn(x.bp.s)}/${bn(x.bp.d)}</span>`:''}${x.sg?`<span class="pill" style="${x.sgh?'background:#fde0e0;color:#b00020':''}">সুগার ${bn(x.sg.v)}</span>`:''}</div></div>`).join('')||'<div class="muted">কোনো রোগী নেই।</div>'}`}
+
+/* ---- স্যাম্পল খাতা ---- */
+function sampleHTML(){const L=(S.samples||[]),t=todayISO();
+  return `<div class="mh"><b>স্যাম্পল ওষুধের খাতা</b><button class="x" data-act="close">×</button></div>
+  <div class="g2"><div><label class="f">ওষুধের নাম</label><input id="sp_n"></div><div><label class="f">সংখ্যা</label><input id="sp_q" inputmode="numeric"></div></div><div class="g2"><div><label class="f">মেয়াদ (ঐচ্ছিক)</label><input id="sp_e" type="date"></div><div><label class="f">কোম্পানি/নোট</label><input id="sp_c"></div></div>
+  <button class="btn pri" style="margin:8px 0" data-act="spadd">যোগ করুন</button>
+  ${L.map(x=>{const exp=x.exp&&daysBetween(t,x.exp)<0,soon=x.exp&&!exp&&daysBetween(t,x.exp)<=60;return `<div class="card" style="padding:8px 10px"><div class="row"><div class="grow"><b>${esc(x.name)}</b> <span class="muted">${esc(x.note||'')}</span><div class="meta">${x.exp?'মেয়াদ '+bn(fmtD(x.exp))+(exp?' — <b style="color:var(--bad)">মেয়াদোত্তীর্ণ</b>':soon?' — <b style="color:#8a5a00">শিগগির শেষ</b>':''):''}</div></div><button class="btn sm" data-act="spq" data-id="${x.id}" data-d="-1">−</button><b style="min-width:28px;text-align:center;${x.qty<=2?'color:var(--bad)':''}">${bn(x.qty)}</b><button class="btn sm" data-act="spq" data-id="${x.id}" data-d="1">+</button><button class="btn sm bad" data-act="spdel" data-id="${x.id}">×</button></div></div>`}).join('')||'<div class="muted">কিছু যোগ করা হয়নি। রোগীকে দিলে − চাপুন।</div>'}`}
+
+/* ---- ভয়েস ---- */
+function voiceInto(sel){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('এই ডিভাইসে ভয়েস টাইপিং নেই — কিবোর্ডের মাইক ব্যবহার করুন');return}
+  const el=$(sel);if(!el)return;try{const r=new SR();r.lang='bn-BD';r.interimResults=false;r.onresult=e=>{const t=[...e.results].map(x=>x[0].transcript).join(' ');el.value=(el.value?el.value+' ':'')+t;el.dispatchEvent(new Event('input',{bubbles:true}))};r.onerror=()=>toast('ভয়েস ধরা যায়নি — কিবোর্ডের মাইক চেষ্টা করুন');r.onend=()=>toast('ভয়েস শেষ');toast('এখন বলুন…');r.start()}catch(e){toast('ভয়েস চালু করা যায়নি')}}
+function qrCard(){return `<div class="card"><h3>প্রেসক্রিপশনে QR কোড</h3><label class="row" style="gap:8px"><input type="checkbox" data-in="qrset" style="width:auto" ${S.settings.qr?'checked':''}> প্রিন্টের নিচে QR ছাপুন (স্ক্যান করলে ওষুধের তালিকা ফোনে দেখা যাবে)</label></div>`}
+
+let TOOLS_EXTRA=`<button class="tool" data-act="queue"><span>📺</span>সিরিয়াল স্ক্রিন<small>এখন চলছে / পরবর্তী</small></button><button class="tool" data-act="chronic"><span>🩺</span>ক্রনিক রোগী<small>BP/সুগার এক নজরে</small></button><button class="tool" data-act="handtool"><span>🥗</span>ডায়েট হ্যান্ডআউট<small>ছাপানো পরামর্শ</small></button><button class="tool" data-act="samples"><span>💊</span>স্যাম্পল খাতা<small>স্টক ও মেয়াদ</small></button><button class="tool" data-act="monthly"><span>📄</span>মাসিক রিপোর্ট<small>আয়, রোগী, শীর্ষ রোগ</small></button>`;
 
 /* ================= ডকুমেন্ট: টেস্ট স্লিপ, সার্টিফিকেট, রেফারেল, টিকা কার্ড ================= */
 const DOC={lang:'en'};
@@ -1073,13 +1183,13 @@ function docPage(a,title,inner){const s=S.settings,sex=a.gender==='Male'?'Male':
  return `<div class="rx a4 t-${st} docx">
   <div class="hd"><div><div class="dn">${esc(s.doctor)}</div><div class="dg">${esc(s.degree)}</div><div class="sm">${esc(s.spec)}${s.reg?' · '+esc(s.reg):''}</div>${s.phone?`<div class="sm">${esc(s.phone)}</div>`:''}<div class="sm">${esc(s.address)}</div></div>
    <div class="hd-r"><b>${esc(s.chamber)}</b><div>Date: <b style="display:inline;font-size:1em;color:inherit">${fmtD(a.date)}</b></div><div class="sm">${esc(s.hours)}</div></div></div>
-  <div class="pw box"><div class="bh">PATIENT INFORMATION</div><div class="pi"><div><span>নাম</span><b>${esc(a.name)}</b></div><div><span>বয়স</span><b>${esc(ageText(a,true))}${a.wt?' · '+esc(a.wt)+' kg':''}</b></div><div><span>লিঙ্গ</span><b>${sex}</b></div><div><span>মোবাইল</span><b>${esc(a.phone||'-')}</b></div><div><span>PATIENT ID</span><b>${esc(a.pid)} · SL ${a.serial}</b></div></div></div>
+  ${a._dummy?'':`  <div class="pw box"><div class="bh">PATIENT INFORMATION</div><div class="pi"><div><span>নাম</span><b>${esc(a.name)}</b></div><div><span>বয়স</span><b>${esc(ageText(a,true))}${a.wt?' · '+esc(a.wt)+' kg':''}</b></div><div><span>লিঙ্গ</span><b>${sex}</b></div><div><span>মোবাইল</span><b>${esc(a.phone||'-')}</b></div><div><span>PATIENT ID</span><b>${esc(a.pid)} · SL ${a.serial}</b></div></div></div>`}
   <div class="docb"><div class="doct">${title}</div>${inner}
    <div class="sgn">${s.sigShow!==false&&s.sig?`<img src="${s.sig}" alt="">`:'<div style="height:44px"></div>'}<div class="ln">${esc(s.doctor)}</div><small>${esc(s.degree)}</small></div></div>
-  <div class="ftr"><span><b>${esc(s.chamber)}</b></span><span>Patient ID: ${esc(a.pid)}</span></div></div>`}
+  <div class="ftr"><span><b>${esc(s.chamber)}</b></span><span>${a.pid?'Patient ID: '+esc(a.pid):''}</span></div></div>`}
 const heShe=a=>a.gender==='Female'?['She','her','she']:['He','his','he'];
 function ageWord(a,en){return en?(a.age?a.age+' years':'')+(a.months?(a.age?' ':'')+a.months+' months':''):ageText(a)}
-function docBuild(a,kind){const D=DOC,en=D.lang!=='bn',r=fixRx(a.rx),s=S.settings,hs=heShe(a),dxs=D.dx!==undefined?D.dx:r.dx.map(x=>x.t).join(', ');
+function docBuild(a,kind){if(DOCX[kind])return DOCX[kind](a);const D=DOC,en=D.lang!=='bn',r=fixRx(a.rx),s=S.settings,hs=heShe(a),dxs=D.dx!==undefined?D.dx:r.dx.map(x=>x.t).join(', ');
  const dt=x=>en?fmtD(x):bn(fmtD(x)),nm=`<b>${esc(a.name)}</b>`;
  if(kind==='test'){const items=(D.tests||'').split('\n').map(x=>x.trim()).filter(Boolean);
   return docPage(a,'Investigation Request',`<div style="margin:6px 0 10px">Please advise the following investigation(s):</div><ol class="docl">${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${D.dx?`<div style="margin-top:10px"><b>Clinical note / Diagnosis:</b> ${esc(dxs)}</div>`:''}`)}
@@ -1472,8 +1582,8 @@ const ACT={
  pkgapply(b){applyPkg(+b.dataset.i)},
  medhist(){const a=getAppt(V.rxId),l=histMeds(a);window._hm=l;modal(`<div class="mh"><b>এই রোগীর আগের ওষুধ</b><button class="x" data-act="closepick">×</button></div>${l.length?l.map((o,i)=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;cursor:pointer" data-act="medhistadd" data-i="${i}"><b>${esc(fAbbr(o.m.form))} ${esc(o.m.brand)}</b> ${esc(o.m.strength||'')}<div class="meta">${bn(fmtD(o.d))} · ${bn(o.m.dose)} · ${esc(o.m.timing)} · ${durText(o.m)}</div></div>`).join(''):'<div class="muted">এই রোগীর আগের কোনো ভিজিটে ওষুধ নেই।</div>'}`)},
  medhistadd(b){const m=window._hm[+b.dataset.i].m,r=curRx();r.meds.push(Object.assign({},m));save();closeModal();drawRx();toast('যোগ হয়েছে')},
- docs(){modal(`<div class="mh"><b>ডকুমেন্ট বানান</b><button class="x" data-act="closepick">×</button></div>${[['test','🧪 টেস্ট অর্ডার স্লিপ'],['cert','📝 মেডিকেল সার্টিফিকেট'],['fit','✅ ফিটনেস সার্টিফিকেট'],['ref','📨 রেফারেল লেটার'],['vax','💉 টিকা কার্ড']].map(([k,l])=>`<div class="card" style="padding:10px;margin-bottom:6px;cursor:pointer" data-act="docpick" data-k="${k}"><b>${l}</b></div>`).join('')}`)},
- docpick(b){const k=b.dataset.k;if(k==='vax'){const a=getAppt(V.rxId||V.docApp);closeModal();showDoc(a,'vax','VaccinationCard');return}if(k==='test'&&!curRx().inv.length){toast('আগে "Investigation" যোগ করুন, অথবা লিস্টে নিজে লিখুন')}docForm(k)},
+ docs(){modal(`<div class="mh"><b>ডকুমেন্ট বানান</b><button class="x" data-act="closepick">×</button></div>${[['test','🧪 টেস্ট অর্ডার স্লিপ'],['cert','📝 মেডিকেল সার্টিফিকেট'],['fit','✅ ফিটনেস সার্টিফিকেট'],['ref','📨 রেফারেল লেটার'],['vax','💉 টিকা কার্ড'],['diet','🥗 ডায়েট/জীবনযাপন হ্যান্ডআউট']].map(([k,l])=>`<div class="card" style="padding:10px;margin-bottom:6px;cursor:pointer" data-act="docpick" data-k="${k}"><b>${l}</b></div>`).join('')}`)},
+ docpick(b){const k=b.dataset.k;if(k==='diet'){handPick(getAppt(V.rxId||V.docApp));return}if(k==='vax'){const a=getAppt(V.rxId||V.docApp);closeModal();showDoc(a,'vax','VaccinationCard');return}if(k==='test'&&!curRx().inv.length){toast('আগে "Investigation" যোগ করুন, অথবা লিস্টে নিজে লিখুন')}docForm(k)},
  doclang(b){DOC.lang=b.dataset.v;docForm(DOC.kind)},
  docgo(){const a=getAppt(V.rxId||V.docApp);if(DOC.kind==='ref'&&DOC.hosp){S.hospitals=S.hospitals||[];if(!S.hospitals.includes(DOC.hosp)){S.hospitals.unshift(DOC.hosp);S.hospitals=S.hospitals.slice(0,30);save()}}closeModal();showDoc(a,DOC.kind,({test:'TestSlip',cert:'MedicalCertificate',fit:'FitnessCertificate',ref:'Referral'})[DOC.kind])},
  docprint(){doPrint(V.docHtml,'a4')},
@@ -1505,6 +1615,17 @@ const ACT={
  refer(b){V.docApp=b?b.dataset.id:null;if(b&&b.dataset.id)V.docApp=b.dataset.id;docForm('ref')},
  refurg(b){DOC.urg=b.dataset.v;docForm('ref')},
  refmeds(){DOC.withmeds=DOC.withmeds==='no'?'yes':'no';docForm('ref')},
+ ptfile(b){const pid=b.dataset.pid,a=S.appts.filter(x=>x.pid===pid).sort((x,y)=>y.date.localeCompare(x.date))[0];if(!a){toast('এই রোগীর কোনো ভিজিট নেই');return}showDoc(a,'ptfile','PatientFile')},
+ monthly(){closeModal();showDocFree('monthly','MonthlyReport')},
+ handtool(){handPick(null)},
+ handgo(b){DOC.handk=b.dataset.k;closeModal();const a=V.handA?getAppt(V.handA):null;if(a)showDoc(a,'diet','Advice_'+b.dataset.k);else showDocFree('diet','Advice_'+b.dataset.k)},
+ chronic(){modal(chronicHTML())},
+ chr(b){V.chR=b.dataset.v;modal(chronicHTML())},
+ samples(){modal(sampleHTML())},
+ spadd(){const n=$('#sp_n').value.trim();if(!n){toast('নাম লিখুন');return}S.samples=S.samples||[];S.samples.unshift({id:uid(),name:n,qty:+$('#sp_q').value||0,exp:$('#sp_e').value,note:$('#sp_c').value.trim()});save();modal(sampleHTML())},
+ spq(b){const x=(S.samples||[]).find(y=>y.id===b.dataset.id);x.qty=Math.max(0,(+x.qty||0)+ +b.dataset.d);save();modal(sampleHTML())},
+ spdel(b){S.samples=(S.samples||[]).filter(y=>y.id!==b.dataset.id);save();modal(sampleHTML())},
+ mic(b){voiceInto(b.dataset.t)},
  mslot(b){const m=curRx().meds[ME];const sl=parseSlots(m.dose)||['0','0','0','0'];sl[+b.dataset.s]=b.dataset.v;m.dose=buildSlots(sl);save();openMedEdit(ME)},
  msyr(b){const m=curRx().meds[ME];const mm=String(m.dose).match(/^(.+?) করে দিনে (.+?) বার$/);let a=mm?mm[1]:'১ চামচ',t=mm?mm[2]:'৩';if(b.dataset.k==='a')a=b.dataset.v;else t=b.dataset.v;m.dose=`${a} করে দিনে ${t} বার`;save();openMedEdit(ME)},
  minj(b){const m=curRx().meds[ME];const mm=String(m.dose).match(/^(.+?) করে (.+)$/);let q=mm?mm[1]:'১টি',i=mm?mm[2]:'দিনে ১ বার';if(b.dataset.k==='q')q=b.dataset.v;else i=b.dataset.v;m.dose=`${q} করে ${i}`;save();openMedEdit(ME)},
@@ -1580,6 +1701,7 @@ const INP={
  mq2(e){MQ=e.target.value;drawMedRes()},
  me(e){const m=curRx().meds[ME];m[e.target.dataset.k]=e.target.value;save()},
  pedsel(e){PEDST.id=e.target.value;PEDST.conc=0;PEDST.tabmg=0;PEDST.n=0;openPedCalc()},
+ qrset(e){S.settings.qr=e.target.checked;save()},
  mprice(e){S.prices=S.prices||{};const k=e.target.dataset.k,v=e.target.value.trim();if(v)S.prices[k]=v;else delete S.prices[k];save()},
  chf(e){const d=e.target.dataset;S.settings.chambers[+d.i][d.k]=e.target.value;save()},
  feet(e){S.settings.fees=S.settings.fees||{};S.settings.fees[e.target.dataset.k]=e.target.value;save()},
