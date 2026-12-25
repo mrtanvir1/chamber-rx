@@ -381,7 +381,7 @@ function apptCard(a){
     <div class="acts">
       <button class="btn info sm" data-act="rx" data-id="${a.id}">প্রেসক্রিপশন${a.rx.meds.length?' ('+bn(a.rx.meds.length)+')':''}</button>
       <button class="btn sm ${a.paid?'go':''}" data-act="fee" data-id="${a.id}">${a.paid?'ফি ✓ ৳'+bn(net(a)):'ফি নিন ৳'+bn(net(a))}</button>
-      <button class="btn sm" data-act="disc" data-id="${a.id}">ছাড়</button><button class="btn sm" data-act="remind" data-id="${a.id}">💬</button><button class="btn dark sm" data-act="token" data-id="${a.id}">টোকেন</button>
+      <button class="btn sm" data-act="disc" data-id="${a.id}">ছাড়</button><button class="btn sm" data-act="remind" data-id="${a.id}">💬</button><button class="btn sm" data-act="refer" data-id="${a.id}">📨 রেফার</button><button class="btn dark sm" data-act="token" data-id="${a.id}">টোকেন</button>
       <button class="btn sm" data-act="edit" data-id="${a.id}">এডিট</button>
       <button class="btn sm bad" data-act="delappt" data-id="${a.id}">মুছুন</button>
     </div></div>`;
@@ -472,7 +472,7 @@ function drawRx(){
   const a=getAppt(V.rxId),r=fixRx(a.rx);
   const secH=k=>`<div class="sec"><h4>${SEC[k]} <button data-act="pick" data-k="${k}" aria-label="${SEC[k]} যোগ">+</button></h4>${r[k].length?`<ul>${r[k].map(i=>`<li>${esc(i.t)}${i.n?` <small>→ ${esc(i.n)}</small>`:''}</li>`).join('')}</ul>`:''}</div>`;
   $('#view').innerHTML=`<div class="wrap">
-  <div class="vbar"><b>প্রেসক্রিপশন</b><div class="row"><button class="btn sm" data-act="rxsend">📤 পাঠান</button><button class="btn sm" data-act="docs">ডকুমেন্ট</button><button class="btn sm" data-act="pkgopen">রোগ-প্যাকেজ</button><button class="btn sm" data-act="tplmenu">টেমপ্লেট</button><button class="btn sm" data-act="repeat">আগের Rx কপি</button><button class="btn sm" data-act="closeview">← ফিরে যান</button></div></div>
+  <div class="vbar"><b>প্রেসক্রিপশন</b><div class="row"><button class="btn sm" data-act="refer">📨 রেফার</button><button class="btn sm" data-act="rxsend">📤 পাঠান</button><button class="btn sm" data-act="docs">ডকুমেন্ট</button><button class="btn sm" data-act="pkgopen">রোগ-প্যাকেজ</button><button class="btn sm" data-act="tplmenu">টেমপ্লেট</button><button class="btn sm" data-act="repeat">আগের Rx কপি</button><button class="btn sm" data-act="closeview">← ফিরে যান</button></div></div>
   <div class="card"><div class="ptbox"><div><div class="pn">${esc(a.name)}</div><div class="meta">${ageText(a)}${a.wt?' · ওজন '+bn(a.wt)+' কেজি':''} · ${a.gender==='Male'?'পুরুষ':a.gender==='Female'?'মহিলা':'অন্যান্য'}</div>${isChild(a)||!a.age?`<button class="btn sm" style="margin-top:4px" data-act="pedopen">👶 শিশুর ডোজ ক্যালকুলেটর</button>`:''}<div class="row" style="margin-top:4px;gap:4px"><button class="btn sm" data-act="calc">🧮 ক্যালকুলেটর</button><button class="btn sm" data-act="preg">🤰 গর্ভাবস্থা</button><button class="btn sm" data-act="vaxrx">💉 টিকা</button><button class="btn sm" data-act="vtrend" data-pid="${a.pid}">📈 ভাইটাল</button></div><div class="algline" data-act="alg">${(getPt(a.pid)||{}).allergy?'<b style="color:var(--bad)">অ্যালার্জি:</b> '+esc(getPt(a.pid).allergy):'<span class="muted">অ্যালার্জি: নেই/জানা নেই — ট্যাপ করে লিখুন</span>'}</div></div>
   <div class="meta" style="text-align:right">তারিখ: ${bn(fmtD(a.date))}<br>আইডি: ${bn(a.pid)} · সিরিয়াল ${bn(a.serial)}</div></div>
   ${SECKEYS.map(secH).join('')}
@@ -1093,9 +1093,16 @@ function docBuild(a,kind){const D=DOC,en=D.lang!=='bn',r=fixRx(a.rx),s=S.setting
   return docPage(a,en?'Fitness Certificate':'সুস্থতার সনদ (ফিটনেস সার্টিফিকেট)',`<div class="docp">${tx}</div>`)}
  if(kind==='ref'){const meds=r.meds.map(m=>`${esc(fAbbr(m.form))} ${esc(m.brand)} ${esc(m.strength||'')} — ${esc(m.dose)} ${esc(m.timing)} ${esc(durText(m,true))}`);
   const find=[...r.cc.map(x=>x.t),...r.oe.map(x=>x.t+(x.n?': '+x.n:''))].join('; ');
-  return docPage(a,'Referral Letter',`<div class="docp"><div><b>To,</b><br>${esc(D.to||'Dr. ____________________')}${D.dept?'<br>'+esc(D.dept):''}</div><div style="margin-top:10px">Dear Doctor,<br>Kindly see and manage the above-named patient.</div>
-   <div style="margin-top:8px"><b>Provisional diagnosis:</b> ${esc(dxs||'—')}</div>${find?`<div style="margin-top:6px"><b>Presenting complaints / findings:</b> ${esc(find)}</div>`:''}${meds.length?`<div style="margin-top:6px"><b>Treatment given:</b><ul class="docl">${meds.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
-   <div style="margin-top:6px"><b>Reason for referral:</b> ${esc(D.reason||'For further evaluation and management')}</div><div style="margin-top:12px">Thank you.</div></div>`)}
+  const tests=(D.rtests||'').split('\n').map(x=>x.trim()).filter(Boolean),urg=D.urg==='urgent';
+  const row=(l,v)=>v?`<div style="margin-top:7px"><b>${l}:</b> ${v}</div>`:'';
+  return docPage(a,'Referral Letter'+(urg?' — URGENT':''),`<div class="docp"><div><b>To,</b><br>${D.to?esc(D.to)+'<br>':''}${D.dept?esc(D.dept)+'<br>':''}${esc(D.hosp||'')||(D.to?'':'Dr. ____________________')}</div>
+   <div style="margin-top:10px">Dear Doctor,<br>Kindly see, evaluate and manage the above-named patient${urg?' <b>(urgent)</b>':''}.</div>
+   ${row('Provisional diagnosis',esc(dxs||''))}${row('History / findings',esc(D.hist!==undefined?D.hist:find))}
+   ${tests.length?`<div style="margin-top:7px"><b>Investigations / reports requested:</b><ol class="docl">${tests.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`:''}
+   ${D.withmeds!=='no'&&meds.length?`<div style="margin-top:7px"><b>Treatment given:</b><ul class="docl">${meds.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+   ${row('Reason for referral',esc(D.reason||'For further evaluation and management'))}
+   <div style="margin-top:12px">Thank you.</div>
+   <div style="margin-top:14px;font-size:.88em;border-top:1px dashed #999;padding-top:6px"><b>Referred by:</b> ${esc(s.doctor)}${s.degree?', '+esc(s.degree):''}${s.spec?' — '+esc(s.spec):''}${s.reg?' ('+esc(s.reg)+')':''}<br>${esc(s.chamber||'')}${s.address?', '+esc(s.address):''}${s.phone?'<br>Phone: '+esc(s.phone):''}</div></div>`)}
  if(kind==='vax'){const p=getPt(a.pid)||{},g=p.vax||{};let dob=p.dob||'';
   const rows=VAXG.concat(VAXO).flatMap(gr=>gr[2].map(([k,n])=>`<tr><td>${esc(n)}</td><td>${esc(gr[0]||'')}</td><td>${dob?fmtD(vaxDue(dob,gr[1])):''}</td><td>${g[k]?fmtD(g[k]):''}</td></tr>`)).join('');
   return docPage(a,'Vaccination Card',`${dob?`<div style="margin-bottom:8px">Date of birth: <b>${fmtD(dob)}</b></div>`:''}<table class="vct"><thead><tr><th>Vaccine</th><th>Age</th><th>Due</th><th>Given on</th></tr></thead><tbody>${rows}</tbody></table>`)}
@@ -1114,7 +1121,11 @@ function docForm(kind){const a=getAppt(V.rxId||V.docApp),r=fixRx(a.rx);DOC.kind=
  if(kind==='test')h=f('df_tests','পরীক্ষার তালিকা (প্রতি লাইনে একটি) — "Investigations" থেকে নেওয়া হয়েছে',D.tests,'ta')+f('df_dx','ক্লিনিক্যাল নোট/রোগনির্ণয় (ঐচ্ছিক)',D.dx);
  if(kind==='cert')h=f('df_dx','রোগ/অবস্থা',D.dx)+f('df_days','বিশ্রামের দিন',D.days)+f('df_from','শুরুর তারিখ',D.from,'date')+f('df_remark','অতিরিক্ত মন্তব্য (ঐচ্ছিক)',D.remark);
  if(kind==='fit')h=f('df_from','যে তারিখ থেকে',D.from,'date')+f('df_purpose','কীসের জন্য (যেমন: to resume duty / to attend school)',D.purpose)+f('df_remark','মন্তব্য (ঐচ্ছিক)',D.remark);
- if(kind==='ref')h=f('df_to','কার কাছে (ডাক্তার/হাসপাতাল)',D.to)+f('df_dept','বিভাগ',D.dept)+f('df_dx','প্রাথমিক রোগনির্ণয়',D.dx)+f('df_reason','রেফারেলের কারণ',D.reason);
+ if(kind==='ref'){if(D.rtests===undefined||D.rtestsFor!==a.id){D.rtests=r.inv.map(x=>x.t).join('\n');D.rtestsFor=a.id;D.hist=undefined}
+  const hl=(S.hospitals||[]).map(x=>`<option value="${esc(x)}">`).join('');
+  h=`<datalist id="hosp_l">${hl}</datalist><label class="f">হাসপাতাল / ক্লিনিকের নাম</label><input id="df_hosp" list="hosp_l" data-in="docf" data-k="hosp" value="${esc(D.hosp||'')}">`+f('df_to','ডাক্তারের নাম (যার কাছে রেফার)',D.to)+f('df_dept','বিভাগ (যেমন: Cardiology)',D.dept)
+   +`<div class="chips" style="margin:8px 0"><button class="chip ${D.urg!=='urgent'?'on':''}" data-act="refurg" data-v="normal">সাধারণ</button><button class="chip ${D.urg==='urgent'?'on':''}" data-act="refurg" data-v="urgent">জরুরি</button><button class="chip ${D.withmeds==='no'?'':'on'}" data-act="refmeds">চলমান ওষুধ লিখুন ✓</button></div>`
+   +f('df_dx','প্রাথমিক রোগনির্ণয়',D.dx)+f('df_rtests','কোন রিপোর্ট/পরীক্ষার জন্য রেফার (প্রতি লাইনে একটি)',D.rtests,'ta')+f('df_hist','ইতিহাস / পরীক্ষায় প্রাপ্ত তথ্য (ফাঁকা রাখলে প্রেসক্রিপশন থেকে আসবে)',D.hist,'ta')+f('df_reason','রেফারেলের কারণ',D.reason)}
  modal(`<div class="mh"><b>${({test:'টেস্ট অর্ডার স্লিপ',cert:'মেডিকেল সার্টিফিকেট',fit:'ফিটনেস সার্টিফিকেট',ref:'রেফারেল লেটার'})[kind]}</b><button class="x" data-act="closepick">×</button></div>${langRow}${h}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="docgo">প্রিভিউ</button><button class="btn" data-act="closepick">বন্ধ</button></div>`)}
 let ME=null;
 function openMedEdit(i){
@@ -1462,9 +1473,9 @@ const ACT={
  medhist(){const a=getAppt(V.rxId),l=histMeds(a);window._hm=l;modal(`<div class="mh"><b>এই রোগীর আগের ওষুধ</b><button class="x" data-act="closepick">×</button></div>${l.length?l.map((o,i)=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;cursor:pointer" data-act="medhistadd" data-i="${i}"><b>${esc(fAbbr(o.m.form))} ${esc(o.m.brand)}</b> ${esc(o.m.strength||'')}<div class="meta">${bn(fmtD(o.d))} · ${bn(o.m.dose)} · ${esc(o.m.timing)} · ${durText(o.m)}</div></div>`).join(''):'<div class="muted">এই রোগীর আগের কোনো ভিজিটে ওষুধ নেই।</div>'}`)},
  medhistadd(b){const m=window._hm[+b.dataset.i].m,r=curRx();r.meds.push(Object.assign({},m));save();closeModal();drawRx();toast('যোগ হয়েছে')},
  docs(){modal(`<div class="mh"><b>ডকুমেন্ট বানান</b><button class="x" data-act="closepick">×</button></div>${[['test','🧪 টেস্ট অর্ডার স্লিপ'],['cert','📝 মেডিকেল সার্টিফিকেট'],['fit','✅ ফিটনেস সার্টিফিকেট'],['ref','📨 রেফারেল লেটার'],['vax','💉 টিকা কার্ড']].map(([k,l])=>`<div class="card" style="padding:10px;margin-bottom:6px;cursor:pointer" data-act="docpick" data-k="${k}"><b>${l}</b></div>`).join('')}`)},
- docpick(b){const k=b.dataset.k;if(k==='vax'){const a=getAppt(V.rxId);closeModal();showDoc(a,'vax','VaccinationCard');return}if(k==='test'&&!curRx().inv.length){toast('আগে "Investigation" যোগ করুন, অথবা লিস্টে নিজে লিখুন')}docForm(k)},
+ docpick(b){const k=b.dataset.k;if(k==='vax'){const a=getAppt(V.rxId||V.docApp);closeModal();showDoc(a,'vax','VaccinationCard');return}if(k==='test'&&!curRx().inv.length){toast('আগে "Investigation" যোগ করুন, অথবা লিস্টে নিজে লিখুন')}docForm(k)},
  doclang(b){DOC.lang=b.dataset.v;docForm(DOC.kind)},
- docgo(){const a=getAppt(V.rxId);closeModal();showDoc(a,DOC.kind,({test:'TestSlip',cert:'MedicalCertificate',fit:'FitnessCertificate',ref:'Referral'})[DOC.kind])},
+ docgo(){const a=getAppt(V.rxId||V.docApp);if(DOC.kind==='ref'&&DOC.hosp){S.hospitals=S.hospitals||[];if(!S.hospitals.includes(DOC.hosp)){S.hospitals.unshift(DOC.hosp);S.hospitals=S.hospitals.slice(0,30);save()}}closeModal();showDoc(a,DOC.kind,({test:'TestSlip',cert:'MedicalCertificate',fit:'FitnessCertificate',ref:'Referral'})[DOC.kind])},
  docprint(){doPrint(V.docHtml,'a4')},
  docpdf(){makePDF(getAppt(V.docApp),'a4',{html:V.docHtml,name:V.docName})},
  docpng(){renderToCanvas(V.docHtml,794,2).then(c=>c.toBlob(b=>{if(b){downloadBlob(V.docName+'.png',b);toast('PNG ডাউনলোড হচ্ছে…')}},'image/png')).catch(()=>toast('PNG তৈরি করা যায়নি'))},
@@ -1491,6 +1502,9 @@ const ACT={
  sendsms(){const n=telNum($('#s_ph').value),m=encodeURIComponent($('#s_msg').value);const l=document.createElement('a');l.href=`sms:${n}?body=${m}`;document.body.appendChild(l);l.click();l.remove()},
  sendcopy(){const t=$('#s_msg').value;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('কপি হয়েছে')).catch(()=>{const x=$('#s_msg');x.select();try{document.execCommand('copy');toast('কপি হয়েছে')}catch(e){toast('নিজে সিলেক্ট করে কপি করুন')}})},
  sendpdf(b){const a=getAppt(b.dataset.id);closeModal();makePDF(a,'a4')},
+ refer(b){V.docApp=b?b.dataset.id:null;if(b&&b.dataset.id)V.docApp=b.dataset.id;docForm('ref')},
+ refurg(b){DOC.urg=b.dataset.v;docForm('ref')},
+ refmeds(){DOC.withmeds=DOC.withmeds==='no'?'yes':'no';docForm('ref')},
  mslot(b){const m=curRx().meds[ME];const sl=parseSlots(m.dose)||['0','0','0','0'];sl[+b.dataset.s]=b.dataset.v;m.dose=buildSlots(sl);save();openMedEdit(ME)},
  msyr(b){const m=curRx().meds[ME];const mm=String(m.dose).match(/^(.+?) করে দিনে (.+?) বার$/);let a=mm?mm[1]:'১ চামচ',t=mm?mm[2]:'৩';if(b.dataset.k==='a')a=b.dataset.v;else t=b.dataset.v;m.dose=`${a} করে দিনে ${t} বার`;save();openMedEdit(ME)},
  minj(b){const m=curRx().meds[ME];const mm=String(m.dose).match(/^(.+?) করে (.+)$/);let q=mm?mm[1]:'১টি',i=mm?mm[2]:'দিনে ১ বার';if(b.dataset.k==='q')q=b.dataset.v;else i=b.dataset.v;m.dose=`${q} করে ${i}`;save();openMedEdit(ME)},
