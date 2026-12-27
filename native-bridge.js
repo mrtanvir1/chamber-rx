@@ -7,6 +7,8 @@
   window.__NATIVE_APK=true;
   var P=C.Plugins||{};
   function plug(n){return P[n]||null}
+  /* হার্ডওয়্যার ব্যাক বাটন: অ্যাপের নিজস্ব ব্যাক লজিক চালায় (ধাপে ধাপে ফেরা, হোমে বের হওয়ার জিজ্ঞাসা) */
+  try{var AP=plug('App');if(AP&&AP.addListener)AP.addListener('backButton',function(){if(window.__appBack)window.__appBack()})}catch(e){}
   function toast(m){try{window.toast&&window.toast(m)}catch(e){}}
   function b64FromBlob(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1]||'')};r.onerror=rej;r.readAsDataURL(blob)})}
   function safeName(n){return String(n||'file').replace(/[^\w.\-]+/g,'_')||'file'}
