@@ -421,6 +421,67 @@ input,select,textarea{border-radius:12px;padding:11px 12px;border-color:var(--li
 summary{cursor:pointer}
 details.card>summary{font-weight:700}
 .secgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;align-items:start}.secgrid .sec{margin-bottom:0;min-width:0;padding:10px}.secgrid .sec:last-child:nth-child(odd){grid-column:1/-1}.secgrid .sec h4{font-size:14px;flex-wrap:wrap}.secgrid textarea{width:100%}
+
+/* ===== patch25 effects & customization ===== */
+:root{--fxd:1;--hg:linear-gradient(160deg,#0f766e,#0e7490 60%,#2563eb)}
+body .hero,body .pg{background:var(--hg)}
+body .fcard,body nav.tabs button.on{background:var(--grad)}
+@keyframes fxUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fxFade{from{opacity:0}to{opacity:1}}
+@keyframes fxSlide{from{opacity:0;transform:translateX(var(--dx,26px))}to{opacity:1;transform:none}}
+@keyframes fxZoom{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes fxFlip{from{opacity:0;transform:perspective(700px) rotateX(-14deg) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fxSheet{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fxPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8)}70%{box-shadow:0 0 0 8px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+@keyframes fxPop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes fxRip{to{transform:scale(3.2);opacity:0}}
+@keyframes fxAur{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes fxEcg{to{stroke-dashoffset:-480}}
+@keyframes fxTick{to{stroke-dashoffset:0}}
+@keyframes fxConf{0%{transform:translate3d(0,-20px,0) rotate(0);opacity:1}100%{transform:translate3d(var(--cx),105vh,0) rotate(var(--cr));opacity:.9}}
+@keyframes fxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+body.fx-on.fx-t-fade #main.pg-in{animation:fxFade calc(var(--fxd)*.35s) both}
+body.fx-on.fx-t-slide #main.pg-in{animation:fxSlide calc(var(--fxd)*.35s) cubic-bezier(.2,.8,.2,1) both}
+body.fx-on.fx-t-zoom #main.pg-in{animation:fxZoom calc(var(--fxd)*.35s) cubic-bezier(.2,.8,.2,1) both}
+body.fx-on.fx-t-flip #main.pg-in{animation:fxFlip calc(var(--fxd)*.45s) cubic-bezier(.2,.8,.2,1) both}
+body.fx-on.fx-stag #main.pg-in .card,body.fx-on.fx-stag #main.pg-in .tli,body.fx-on.fx-stag #main.pg-in .qa button,body.fx-on.fx-stag #main.pg-in .menug button,body.fx-on.fx-stag #main.pg-in .tool{animation:fxUp calc(var(--fxd)*.45s) both;animation-delay:calc(var(--i,0)*calc(var(--fxd)*45ms))}
+body.fx-on #modal.open .sheet{animation:fxSheet calc(var(--fxd)*.32s) cubic-bezier(.2,.8,.2,1)}
+body.fx-on #modal.open{animation:fxFade calc(var(--fxd)*.2s)}
+body.fx-on #view.open{animation:fxFade calc(var(--fxd)*.28s)}
+body.fx-on .tabs-pop button.on .ni{animation:fxPop calc(var(--fxd)*.45s)}
+body.fx-on .fcard .nw:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:6px;animation:fxPulse 1.5s infinite}
+body.fx-on .hero .gr{display:block;font-size:12px;opacity:.95;margin-bottom:2px}
+body.fx-aur .hero,body.fx-aur .pg{background:linear-gradient(120deg,var(--c1,#0f766e),var(--c2,#2563eb),var(--c3,#7c3aed),var(--c1,#0f766e));background-size:300% 300%;animation:fxAur 9s ease infinite}
+.hero{position:relative;overflow:hidden}
+.hero .ecg{position:absolute;right:0;bottom:46px;width:100%;height:40px;opacity:.28;pointer-events:none}
+.hero .ecg path{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:160 320;animation:fxEcg calc(var(--fxd)*3s) linear infinite}
+.hero .h1,.hero .st{position:relative;z-index:1}
+body.fx-on.fx-tap-press button:active,body.fx-on.fx-tap-press .tool:active{transform:scale(.93);transition:transform .08s}
+body.fx-on.fx-tap-glow button:active,body.fx-on.fx-tap-glow .tool:active{box-shadow:0 0 0 4px rgba(14,165,164,.35),0 0 18px rgba(37,99,235,.5)}
+body.fx-on.fx-tap-ripple button,body.fx-on.fx-tap-ripple .tool{position:relative;overflow:hidden}
+.rip{position:absolute;border-radius:50%;background:rgba(120,140,160,.45);width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none;animation:fxRip calc(var(--fxd)*.6s) ease-out forwards}
+nav.tabs button{transition:background .25s,color .25s}
+.fxok{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(5,15,20,.35);animation:fxFade .2s}
+.fxok div{background:var(--surface);border-radius:26px;padding:24px 34px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:fxPop .45s}
+.fxok svg{width:70px;height:70px}
+.fxok circle{fill:none;stroke:#16a34a;stroke-width:5;opacity:.3}
+.fxok path{fill:none;stroke:#16a34a;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:fxTick .5s .15s forwards}
+.fxok b{display:block;margin-top:8px;font-size:17px;color:var(--ink)}
+.conf{position:fixed;top:0;z-index:210;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:fxConf 2.2s ease-in forwards}
+body.rad-0 .card,body.rad-0 .btn,body.rad-0 input,body.rad-0 select,body.rad-0 textarea,body.rad-0 .stat,body.rad-0 .chip,body.rad-0 .chip2,body.rad-0 .qa button,body.rad-0 .qa .ic,body.rad-0 .tool,body.rad-0 .sec,body.rad-0 .appt,body.rad-0 .fcard,body.rad-0 .menug button{border-radius:4px!important}
+body.rad-0 .hero,body.rad-0 .pg{border-radius:0 0 8px 8px}
+body.rad-0 nav.tabs{border-radius:8px}body.rad-0 nav.tabs button{border-radius:6px}
+body.rad-2 .card,body.rad-2 .btn,body.rad-2 .stat,body.rad-2 .qa button,body.rad-2 .tool,body.rad-2 .sec,body.rad-2 .appt,body.rad-2 .fcard{border-radius:28px!important}
+body.rad-2 input,body.rad-2 select,body.rad-2 textarea{border-radius:22px}
+body.dense .card{padding:8px}body.dense .btn{min-height:34px;padding:6px 10px}body.dense .appt{padding:8px}body.dense .qa button{padding:8px 4px}
+body.bigbtn .btn,body.bigbtn nav.tabs button,body.bigbtn .tool{min-height:54px;font-size:16.5px}body.bigbtn nav.tabs button .ni{font-size:25px}
+body.hide-qa .qa{display:none}body.hide-st .hero .st{display:none}
+body.nav-nolbl nav.tabs button{font-size:0}body.nav-nolbl nav.tabs button .ni{font-size:24px}
+.fxg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.fxg .chip.on{background:var(--grad);color:#fff;border-color:transparent}
+.sw{width:30px;height:30px;border-radius:50%;border:3px solid transparent;display:inline-block}
+.fxg .sw.on{border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){body.fx-rm *{animation-duration:.01s!important}}
 </style>
 <style id="pageStyle"></style>
 </head>
@@ -500,7 +561,7 @@ function fixRx(r){['np','hos'].forEach(k=>{if(!Array.isArray(r[k]))r[k]=[]});ret
 function newRx(){return{cc:[],oe:[],ph:[],dh:[],inv:[],dx:[],tp:[],op:[],np:[],hos:[],adv:[],meds:[],fu:{n:'',u:'সপ্তাহ'},note:''}}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);return Object.assign(defState(),o)}}catch(e){}return defState()}
 let S=load();let ROLE='doc';
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('ডেটা সংরক্ষণ করা যায়নি')}}
+function save(){try{stampT();localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('ডেটা সংরক্ষণ করা যায়নি')}}
 const allMeds=()=>[...S.meds,...MEDS_BUILTIN];
 const getAppt=id=>S.appts.find(a=>a.id===id);
 const getPt=id=>S.patients.find(p=>p.id===id);
@@ -568,7 +629,7 @@ function apptCard(a){
     <div class="acts">
       <button class="btn info sm" data-act="rx" data-id="${a.id}">প্রেসক্রিপশন${a.rx.meds.length?' ('+bn(a.rx.meds.length)+')':''}</button>
       <button class="btn sm ${a.paid?'go':''}" data-act="fee" data-id="${a.id}">${a.paid?'ফি ✓ ৳'+bn(net(a)):'ফি নিন ৳'+bn(net(a))}</button>
-      <button class="btn sm" data-act="disc" data-id="${a.id}">ছাড়</button><button class="btn sm" data-act="remind" data-id="${a.id}">💬</button><button class="btn sm" data-act="refer" data-id="${a.id}">📨 রেফার</button><button class="btn dark sm" data-act="token" data-id="${a.id}">টোকেন</button>
+      <button class="btn sm" data-act="disc" data-id="${a.id}">ছাড়</button><button class="btn sm" data-act="remind" data-id="${a.id}">💬</button><button class="btn sm" data-act="refer" data-id="${a.id}">📨 রেফার</button><button class="btn dark sm" data-act="token" data-id="${a.id}">টোকেন</button><button class="btn sm" data-act="receipt" data-id="${a.id}">🧾 রশিদ</button><button class="btn sm" data-act="waitmsg" data-id="${a.id}">⏱ অপেক্ষা</button>
       <button class="btn sm" data-act="edit" data-id="${a.id}">এডিট</button>
       <button class="btn sm bad" data-act="delappt" data-id="${a.id}">মুছুন</button>
     </div></div>`;
@@ -610,7 +671,7 @@ function vPat(){
   <div class="muted" style="margin-bottom:8px">মোট রোগী: ${bn(S.patients.length)}</div>
   ${l.map(p=>{const vis=S.appts.filter(a=>a.pid===p.id).sort((a,b)=>b.date.localeCompare(a.date)||b.serial-a.serial);
     return `<div class="card"><div class="ptbox"><div style="min-width:0"><div class="pn">${esc(p.name)}</div><div class="meta">আইডি ${bn(p.id)} · ${p.age?bn(p.age)+' বছর · ':''}${p.gender==='Male'?'পুরুষ':p.gender==='Female'?'মহিলা':'অন্যান্য'}${p.phone?' · '+esc(p.phone):''}</div></div>
-    <div class="row"><button class="btn pri sm" data-act="bookpt" data-id="${p.id}">নতুন অ্যাপয়েন্টমেন্ট</button><button class="btn sm" data-act="vtrend" data-pid="${p.id}">📈 ভাইটাল</button><button class="btn sm" data-act="vax" data-pid="${p.id}">💉 টিকা</button><button class="btn sm" data-act="ptfile" data-pid="${p.id}">📁 ফাইল</button><button class="btn sm" data-act="labs" data-pid="${p.id}">🧪 ল্যাব</button><button class="btn sm" data-act="pay" data-pid="${p.id}">💰 পেমেন্ট</button><button class="btn sm" data-act="growth" data-pid="${p.id}">📏 গ্রোথ</button><button class="btn sm" data-act="ptmerge" data-pid="${p.id}">🔗 মার্জ</button>${p.lmp?`<button class="btn sm" data-act="anccard" data-pid="${p.id}">🤰 ANC কার্ড</button>`:''}</div></div>${p.allergy?`<div class="meta"><b style="color:var(--bad)">অ্যালার্জি:</b> ${esc(p.allergy)}</div>`:''}${(()=>{const f=p.phone?S.patients.filter(x=>x.phone===p.phone&&x.id!==p.id):[];return f.length?`<div class="meta">👪 একই নম্বরে: ${f.map(x=>`<button class="chip" data-act="bookpt" data-id="${x.id}">${esc(x.name)} +</button>`).join(' ')}</div>`:''})()}
+    <div class="row"><button class="btn pri sm" data-act="bookpt" data-id="${p.id}">নতুন অ্যাপয়েন্টমেন্ট</button><button class="btn sm" data-act="vtrend" data-pid="${p.id}">📈 ভাইটাল</button><button class="btn sm" data-act="vax" data-pid="${p.id}">💉 টিকা</button><button class="btn sm" data-act="ptfile" data-pid="${p.id}">📁 ফাইল</button><button class="btn sm" data-act="pnote" data-pid="${p.id}">🔒 নোট${p.pnote?' ●':''}</button><button class="btn sm" data-act="pflags" data-pid="${p.id}">⚠ অবস্থা${p.flags&&Object.keys(p.flags).length?' ●':''}</button><button class="btn sm" data-act="labs" data-pid="${p.id}">🧪 ল্যাব</button><button class="btn sm" data-act="pay" data-pid="${p.id}">💰 পেমেন্ট</button><button class="btn sm" data-act="growth" data-pid="${p.id}">📏 গ্রোথ</button><button class="btn sm" data-act="ptmerge" data-pid="${p.id}">🔗 মার্জ</button>${p.lmp?`<button class="btn sm" data-act="anccard" data-pid="${p.id}">🤰 ANC কার্ড</button>`:''}</div></div>${p.allergy?`<div class="meta"><b style="color:var(--bad)">অ্যালার্জি:</b> ${esc(p.allergy)}</div>`:''}${(()=>{const f=p.phone?S.patients.filter(x=>x.phone===p.phone&&x.id!==p.id):[];return f.length?`<div class="meta">👪 একই নম্বরে: ${f.map(x=>`<button class="chip" data-act="bookpt" data-id="${x.id}">${esc(x.name)} +</button>`).join(' ')}</div>`:''})()}
     ${vis.length?`<div class="lbl">ভিজিট ইতিহাস (${bn(vis.length)})</div>`+vis.map(a=>`<div class="row" style="padding:4px 0;border-top:1px dashed var(--line)"><span class="grow">${fmtD(a.date)} · ${a.rx.dx.map(d=>esc(d.t)).join(', ')||'<span class="muted">রোগনির্ণয় নেই</span>'}</span><button class="btn sm" data-act="preview" data-id="${a.id}">দেখুন</button></div>`).join(''):''}<div class="pimgs" data-pid="${p.id}"></div></div>`}).join('')||'<div class="card muted">কোনো রোগী পাওয়া যায়নি।</div>'}`;
 }
 
@@ -647,7 +708,7 @@ function vSet(){
   ${feeChCard()}
   ${qrCard()}
   ${footCard()}${phraseCard()}${looksCard()}
-  ${pinCard()}${asstCard()}
+  ${fxCard()}${pinCard()}${asstCard()}
   ${accountCard()}
   ${pwaCard()}
   <div class="card"><h3>ডেটা ব্যাকআপ</h3><p class="muted" style="margin-top:0">সব রোগী ও প্রেসক্রিপশন এই ডিভাইসের ব্রাউজারে জমা থাকে। নিয়মিত ব্যাকআপ নিন।</p>
@@ -663,20 +724,21 @@ function drawRx(){
   const secH=k=>`<div class="sec"><h4>${SEC[k]} <button data-act="pick" data-k="${k}" aria-label="${SEC[k]} যোগ">+</button></h4>${r[k].length?`<ul>${r[k].map(i=>`<li>${esc(i.t)}${i.n?` <small>→ ${esc(i.n)}</small>`:''}</li>`).join('')}</ul>`:''}</div>`;
   $('#view').innerHTML=`<div class="wrap">
   <div class="vbar"><b>প্রেসক্রিপশন</b><div class="row"><button class="btn sm" data-act="refer">📨 রেফার</button><button class="btn sm" data-act="rxlabs">🧪 ল্যাব</button><button class="btn sm" data-act="ancform">ANC</button><button class="btn sm" data-act="rxsend">📤 পাঠান</button><button class="btn sm" data-act="docs">ডকুমেন্ট</button><button class="btn sm" data-act="pkgopen">রোগ-প্যাকেজ</button><button class="btn sm" data-act="tplmenu">টেমপ্লেট</button><button class="btn sm" data-act="repeat">আগের Rx কপি</button><button class="btn sm" data-act="closeview">← ফিরে যান</button></div></div>
-  <div class="card"><div class="ptbox"><div><div class="pn">${esc(a.name)}</div><div class="meta">${ageText(a)}${a.wt?' · ওজন '+bn(a.wt)+' কেজি':''} · ${a.gender==='Male'?'পুরুষ':a.gender==='Female'?'মহিলা':'অন্যান্য'}</div>${isChild(a)||!a.age?`<button class="btn sm" style="margin-top:4px" data-act="pedopen">👶 শিশুর ডোজ ক্যালকুলেটর</button>`:''}<div class="row" style="margin-top:4px;gap:4px"><button class="btn sm" data-act="calc">🧮 ক্যালকুলেটর</button><button class="btn sm" data-act="preg">🤰 গর্ভাবস্থা</button><button class="btn sm" data-act="vaxrx">💉 টিকা</button><button class="btn sm" data-act="vtrend" data-pid="${a.pid}">📈 ভাইটাল</button></div><div class="algline" data-act="alg">${(getPt(a.pid)||{}).allergy?'<b style="color:var(--bad)">অ্যালার্জি:</b> '+esc(getPt(a.pid).allergy):'<span class="muted">অ্যালার্জি: নেই/জানা নেই — ট্যাপ করে লিখুন</span>'}</div></div>
+  <div class="card"><div class="ptbox"><div><div class="pn">${esc(a.name)}</div><div class="meta">${ageText(a)}${a.wt?' · ওজন '+bn(a.wt)+' কেজি':''} · ${a.gender==='Male'?'পুরুষ':a.gender==='Female'?'মহিলা':'অন্যান্য'}</div>${isChild(a)||!a.age?`<button class="btn sm" style="margin-top:4px" data-act="pedopen">👶 শিশুর ডোজ ক্যালকুলেটর</button>`:''}<div class="row" style="margin-top:4px;gap:4px"><button class="btn sm" data-act="calc">🧮 ক্যালকুলেটর</button><button class="btn sm" data-act="preg">🤰 গর্ভাবস্থা</button><button class="btn sm" data-act="vaxrx">💉 টিকা</button><button class="btn sm" data-act="vtrend" data-pid="${a.pid}">📈 ভাইটাল</button><button class="btn sm" data-act="pnote" data-pid="${a.pid}">🔒 নোট</button><button class="btn sm" data-act="pflags" data-pid="${a.pid}">⚠ অবস্থা</button><button class="btn sm" data-act="mcard" data-id="${a.id}">💊 ওষুধ কার্ড</button></div>${ptFlagLine(a)}${pnoteLine(a)}<div class="algline" data-act="alg">${(getPt(a.pid)||{}).allergy?'<b style="color:var(--bad)">অ্যালার্জি:</b> '+esc(getPt(a.pid).allergy):'<span class="muted">অ্যালার্জি: নেই/জানা নেই — ট্যাপ করে লিখুন</span>'}</div></div>
   <div class="meta" style="text-align:right">তারিখ: ${bn(fmtD(a.date))}<br>আইডি: ${bn(a.pid)} · সিরিয়াল ${bn(a.serial)}</div></div>
   <div class="secgrid">${SECKEYS.map(secH).join('')}</div>
   ${alertsHTML(rxAlerts(r,getPt(a.pid)),'ওষুধ সংক্রান্ত সতর্কতা')}
   <div class="sec"><h4 style="font-size:24px">Rx <span><button data-act="rxrepeat" aria-label="আগের প্রেসক্রিপশন কপি" style="font-size:12px;width:auto;padding:2px 8px">🔁 আগের Rx কপি</button> <button data-act="medhist" aria-label="আগের ওষুধ" style="font-size:12px;width:auto;padding:2px 8px">আগের ওষুধ</button> <button data-act="addmedmodal" aria-label="ওষুধ যোগ">+</button></span></h4>
   ${r.meds.map((m,i)=>`<div class="rxline"><span>${bn(i+1)}.</span><div style="min-width:0"><div>${medName(m)}</div><div class="sub">${bn(m.dose)} · ${esc(m.timing)} · ${durText(m)}${m.note?' · '+esc(m.note):''}${(S.prices||{})[pk(m)]?' · ৳'+bn((S.prices||{})[pk(m)]):''}</div></div>
    <div class="icons"><button data-act="rxfav" data-i="${i}" aria-label="ফেভারিট">${isFav(m)?'★':'☆'}</button><button data-act="medup" data-i="${i}" ${i===0?'disabled':''}>↑</button><button data-act="medit" data-i="${i}">এডিট</button><button data-act="medel" data-i="${i}" style="color:var(--bad)">×</button></div></div>`).join('')||'<div class="muted" style="font-size:13px">"+" চেপে ওষুধ যোগ করুন</div>'}</div>
+${costBox(a)}
 <div class="secgrid">
   <div class="sec"><h4>Advices <button data-act="pick" data-k="adv" aria-label="উপদেশ যোগ">+</button></h4>${r.adv.length?`<ul>${r.adv.map(i=>`<li>${esc(i.t)}${i.n?` <small>→ ${esc(i.n)}</small>`:''}</li>`).join('')}</ul>`:''}</div>
   <div class="sec"><h4>রিপোর্ট / আগের প্রেসক্রিপশনের ছবি <span><button data-act="imgcam" aria-label="ক্যামেরা">📷</button> <button data-act="imgadd" aria-label="গ্যালারি থেকে">+</button></span></h4><div class="thmrow" id="imgbox"><div class="muted" style="font-size:13px">লোড হচ্ছে…</div></div></div>
   <div class="sec"><h4>Follow up</h4><div class="chips" style="margin-top:6px">${[1,7,15,30,90,180].map(n=>`<button class="chip ${r.fu.n==n&&r.fu.u==='দিন'?'on':''}" data-act="fuq" data-v="${n}">${bn(n)} দিন</button>`).join('')}</div><div class="row" style="margin-top:6px"><input id="fu_n" data-in="fun" inputmode="numeric" value="${esc(r.fu.n)}" placeholder="সংখ্যা" style="width:90px"><select data-in="fuu" style="width:auto">${['দিন','সপ্তাহ','মাস','বছর'].map(u=>`<option ${r.fu.u===u?'selected':''}>${u}</option>`).join('')}</select><span class="muted">পর দেখা করবেন</span></div>${r.fu.n?`<div class="muted" style="font-size:13px;margin-top:4px">পরবর্তী তারিখ: <b>${bn(fmtD(fuDate(a)))}</b></div>`:''}</div>
   <div class="sec"><h4>অতিরিক্ত নোট <span><button data-act="mic" data-t="textarea[data-in=rxnote]" aria-label="ভয়েস">🎤</button></span></h4><textarea rows="2" data-in="rxnote" placeholder="প্রিন্টে আসবে">${esc(r.note)}</textarea></div>
 </div>
-  <div class="row" style="margin-top:12px"><span class="muted">পেপার</span>${paperSel(S.settings.paper,'paper2')}<span class="muted">ডিজাইন</span>${styleSel()}</div>
+  <div class="row" style="margin-top:12px"><span class="muted">পেপার</span>${paperSel(S.settings.paper,'paper2')}${rxLangSel()}<span class="muted">ডিজাইন</span>${styleSel()}</div>
   <div class="row" style="margin-top:8px"><button class="btn pri" data-act="preview" data-id="${a.id}">প্রিভিউ ও প্রিন্ট</button><button class="btn go" data-act="savedone" data-id="${a.id}">সংরক্ষণ ও দেখা শেষ</button><button class="btn" data-act="savetpl">টেমপ্লেট সেভ করুন</button></div></div></div>`;
 }
 function medName(m){return `${esc(fAbbr(m.form))} <b>${esc(m.brand)}</b> ${esc(m.strength||'')} ${m.generic?`<i>(${esc(m.generic)})</i>`:''}`}
@@ -1045,7 +1107,7 @@ function rxAlerts(r,pt){const out=[],meds=r.meds||[];
  const cl=meds.map(medClasses);
  INTX.forEach(([A,B,sev,msg])=>{for(let i=0;i<meds.length;i++){for(let j=(A===B?i+1:0);j<meds.length;j++){if(i===j)continue;if(cl[i].has(A)&&cl[j].has(B))out.push({sev,txt:`${plainName(meds[i])} ↔ ${plainName(meds[j])} — ${msg}`,idx:[i,j]})}}});
  const seen={};meds.forEach((m,i)=>{const g=(m.generic||'').trim().toLowerCase();if(!g)return;if(seen[g]!==undefined)out.push({sev:'mod',txt:`${plainName(meds[seen[g]])} ও ${plainName(m)} — একই জেনেরিক (${m.generic}) দুইবার দেওয়া হয়েছে`,idx:[seen[g],i]});else seen[g]=i});
- const uniq=[];const keys=new Set();out.forEach(x=>{const k=x.txt;if(!keys.has(k)){keys.add(k);uniq.push(x)}});
+ extraAlerts(meds,pt,out);const uniq=[];const keys=new Set();out.forEach(x=>{const k=x.txt;if(!keys.has(k)){keys.add(k);uniq.push(x)}});
  return uniq.sort((a,b)=>(a.sev==='high'?0:1)-(b.sev==='high'?0:1))}
 function alertsHTML(items,title){if(!items.length)return'';return `<div class="alertbox"><div class="alh">⚠ ${title||'সতর্কতা'} (${bn(items.length)})</div>${items.map(x=>`<div class="alr ${x.sev}"><span>${x.sev==='high'?'🔴':'🟠'}</span><span>${esc(x.txt)}</span></div>`).join('')}</div>`}
 const ALCHIPS=['Penicillin','Cephalosporin','Sulfa','NSAID','Aspirin','Paracetamol','Macrolide','Quinolone','Tetracycline','Iodine/Contrast','Egg','Latex'];
@@ -2257,6 +2319,163 @@ applyLook();
 
 
 function pgHead(t){const H={fu:['🔔','ফলো-আপ','কাকে কবে ডাকতে হবে'],pat:['👥','রোগী','সব রোগীর তালিকা ও ফাইল'],acc:['💰','হিসাব','আয়, খরচ ও বকেয়া'],med:['💊','ওষুধ','ওষুধের তালিকা ও ডোজ'],tools:['🧰','টুলস','ক্যালকুলেটর, রিপোর্ট ও আরও'],set:['⚙️','সেটিংস','চেম্বার, প্রিন্ট ও নিরাপত্তা']}[t];return H?`<div class="pg"><div class="pi">${H[0]}</div><div><b>${H[1]}</b><small>${H[2]}</small></div></div>`:''}
+
+/* ===== patch24: ১০টি নতুন ফিচার ===== */
+/* সময় রেকর্ড (গড় দেখার সময়ের জন্য) */
+function stampT(){try{const n=Date.now();S.appts.forEach(a=>{if(a.status==='in'&&!a.tin)a.tin=n;if(a.status==='done'&&!a.tdone)a.tdone=n})}catch(e){}}
+function avgMin(){const l=S.appts.filter(a=>a.tin&&a.tdone).map(a=>(a.tdone-a.tin)/6e4).filter(x=>x>=1&&x<=90).slice(-60);return l.length>=3?Math.round(l.reduce((s,x)=>s+x,0)/l.length):(+S.settings.avgMin||10)}
+function waitMsg(a){const ch=(a.ch||0),l=S.appts.filter(x=>x.date===a.date&&(x.ch||0)===ch),ahead=l.filter(x=>x.status==='appointed'&&x.serial<a.serial).length,inn=l.some(x=>x.status==='in'),av=avgMin(),mins=Math.round((ahead+(inn?.5:0))*av),s=S.settings,c=chOf(a)||{};
+ if(a.status==='done')return `${a.name}, আপনার দেখা শেষ হয়েছে। ধন্যবাদ।`;
+ if(a.status==='in')return `${a.name}, এখন আপনার পালা (সিরিয়াল ${bn(a.serial)})। দয়া করে ভিতরে আসুন।`;
+ return `${a.name}, আপনার সিরিয়াল নং ${bn(a.serial)}।\n${ahead>0?'আপনার আগে আছেন '+bn(ahead)+' জন রোগী।':'আপনি পরবর্তী রোগী।'}\nআনুমানিক অপেক্ষা: প্রায় ${bn(mins)} মিনিট।\n— ${c.chamber||s.chamber||''}`}
+ACT.waitmsg=b=>{const a=getAppt(b.dataset.id);sendModal(a,'অপেক্ষার সময় জানান',waitMsg(a))};
+
+/* বাংলায় টাকার অঙ্ক কথায় */
+const BNW='শূন্য,এক,দুই,তিন,চার,পাঁচ,ছয়,সাত,আট,নয়,দশ,এগারো,বারো,তেরো,চৌদ্দ,পনেরো,ষোলো,সতেরো,আঠারো,উনিশ,বিশ,একুশ,বাইশ,তেইশ,চব্বিশ,পঁচিশ,ছাব্বিশ,সাতাশ,আঠাশ,ঊনত্রিশ,ত্রিশ,একত্রিশ,বত্রিশ,তেত্রিশ,চৌত্রিশ,পঁয়ত্রিশ,ছত্রিশ,সাঁইত্রিশ,আটত্রিশ,ঊনচল্লিশ,চল্লিশ,একচল্লিশ,বিয়াল্লিশ,তেতাল্লিশ,চুয়াল্লিশ,পঁয়তাল্লিশ,ছেচল্লিশ,সাতচল্লিশ,আটচল্লিশ,ঊনপঞ্চাশ,পঞ্চাশ,একান্ন,বায়ান্ন,তিপ্পান্ন,চুয়ান্ন,পঞ্চান্ন,ছাপ্পান্ন,সাতান্ন,আটান্ন,ঊনষাট,ষাট,একষট্টি,বাষট্টি,তেষট্টি,চৌষট্টি,পঁয়ষট্টি,ছেষট্টি,সাতষট্টি,আটষট্টি,ঊনসত্তর,সত্তর,একাত্তর,বাহাত্তর,তিয়াত্তর,চুয়াত্তর,পঁচাত্তর,ছিয়াত্তর,সাতাত্তর,আটাত্তর,ঊনআশি,আশি,একাশি,বিরাশি,তিরাশি,চুরাশি,পঁচাশি,ছিয়াশি,সাতাশি,অষ্টাশি,ঊননব্বই,নব্বই,একানব্বই,বিরানব্বই,তিরানব্বই,চুরানব্বই,পঁচানব্বই,ছিয়ানব্বই,সাতানব্বই,আটানব্বই,নিরানব্বই'.split(',');
+function taka2w(n){n=Math.floor(+n||0);if(n<=0)return 'শূন্য';const p=[];const lk=Math.floor(n/100000);n%=100000;const th=Math.floor(n/1000);n%=1000;const h=Math.floor(n/100);const r=n%100;
+ if(lk)p.push(BNW[lk]+' লক্ষ');if(th)p.push(BNW[th]+' হাজার');if(h)p.push(BNW[h]+' শত');if(r)p.push(BNW[r]);return p.join(' ')}
+function receiptHTML(a,paper){const s=S.settings,c=chOf(a)||{},pc=paper==='a4'?'a4':paper==='58'?'p58':'p80',nt=net(a),no=(a.pid||'')+'-'+(a.serial||'');
+ return `<div class="rx ${pc} tk" ${paper==='a4'?'style="width:320px"':''}><div class="dn">${esc(c.chamber||s.chamber)}</div><div>${esc(s.doctor)}</div><div style="border-top:1px dashed #000;margin:6px 0"></div>
+ <div><b>ফি রশিদ</b></div><div>রশিদ নং: ${bn(no)}</div><div>তারিখ: ${bn(fmtD(a.date))}</div>
+ <div style="margin-top:4px"><b>${esc(a.name)}</b></div><div>আইডি ${bn(a.pid)} · সিরিয়াল ${bn(a.serial)}</div>
+ <div style="border-top:1px dashed #000;margin:6px 0"></div>
+ <div style="display:flex;justify-content:space-between"><span>পরামর্শ ফি</span><span>৳${bn(a.fee||0)}</span></div>
+ ${+a.disc?`<div style="display:flex;justify-content:space-between"><span>ছাড়</span><span>− ৳${bn(a.disc)}</span></div>`:''}
+ <div style="display:flex;justify-content:space-between;font-weight:700;margin-top:3px"><span>${a.paid?'পরিশোধিত':'প্রদেয়'}</span><span>৳${bn(nt)}</span></div>
+ <div style="font-size:.85em;margin-top:4px">কথায়: ${taka2w(nt)} টাকা মাত্র</div>
+ <div style="margin-top:6px;font-weight:700">${a.paid?'✔ টাকা গৃহীত হয়েছে':'বাকি আছে'}</div>
+ <div style="margin-top:14px;border-top:1px solid #000;width:55%;font-size:.8em;padding-top:2px">গ্রহীতার স্বাক্ষর</div>
+ <div style="border-top:1px dashed #000;margin-top:8px;padding-top:4px;font-size:.8em">${esc(c.address||s.address||'')}</div></div>`}
+ACT.receipt=b=>{const a=getAppt(b.dataset.id);doPrint(receiptHTML(a,S.settings.paper),S.settings.paper)};
+
+/* ডুপ্লিকেট রোগী সতর্কতা */
+(function(){const o=ACT.savebook;ACT.savebook=function(b){
+  if(!b.dataset.id){const ph=(($('#b_phone')||{}).value||'').replace(/\D/g,'').slice(-10),nm=(($('#b_name')||{}).value||'').trim().toLowerCase(),age=+($('#b_age')||{}).value||0,pid=(($('#b_pid')||{}).value||'').trim();
+   if(!findPatient(pid)){const key=ph+'|'+nm;
+    const d=S.patients.filter(p=>(ph.length>=8&&String(p.phone||'').replace(/\D/g,'').slice(-10)===ph)||(nm&&String(p.name||'').trim().toLowerCase()===nm&&(!age||!p.age||Math.abs(+p.age-age)<=1)));
+    if(d.length&&V.dupKey!==key){V.dupKey=key;const f=$('#b_found');if(f)f.innerHTML=`<div class="banner" style="background:var(--warn)">⚠ এই ফোন/নামে আগে থেকেই রোগী আছে:</div>`+d.slice(0,3).map(p=>`<div class="row" style="margin:4px 0"><span class="grow"><b>${esc(p.name)}</b> · আইডি ${bn(p.id)}${p.age?' · '+bn(p.age)+' বছর':''}${p.phone?' · '+esc(p.phone):''}</span><button class="btn sm pri" data-act="dupuse" data-pid="${p.id}">এই রোগী</button></div>`).join('')+`<div class="muted" style="font-size:12px">নতুন রোগী খুলতে চাইলে আবার "অ্যাপয়েন্টমেন্ট নিন" চাপুন।</div>`;return}}}
+  return o.call(this,b)};
+ ACT.dupuse=b=>{const p=getPt(b.dataset.pid);if(p){fillFrom(p);V.dupKey=null}}})();
+
+/* ব্যক্তিগত নোট + বিশেষ অবস্থা */
+ACT.pnote=b=>{const p=getPt(b.dataset.pid);if(!p)return;modal(`<div class="mh"><b>🔒 ব্যক্তিগত নোট — ${esc(p.name)}</b><button class="x" data-act="close">×</button></div><div class="muted" style="font-size:12px">শুধু আপনি দেখবেন। প্রেসক্রিপশনে ছাপা হবে না।</div><textarea id="pn_t" rows="6" style="margin-top:8px" placeholder="যেমন: রাগী স্বভাব, বাকিতে দেখা হয়, গুরুত্বপূর্ণ কিছু মনে রাখার...">${esc(p.pnote||'')}</textarea><div class="row" style="margin-top:10px"><button class="btn pri" data-act="pnotesave" data-pid="${p.id}">সংরক্ষণ</button><button class="btn" data-act="close">বন্ধ</button></div>`)};
+ACT.pnotesave=b=>{const p=getPt(b.dataset.pid);p.pnote=$('#pn_t').value.trim();save();closeModal();render();toast('নোট সংরক্ষিত')};
+const PFL=[['preg','🤰 গর্ভবতী'],['kid','🩺 কিডনি রোগ / কম GFR'],['liv','🧬 লিভার রোগ']];
+ACT.pflags=b=>{const p=getPt(b.dataset.pid);if(!p)return;const f=p.flags||{};modal(`<div class="mh"><b>⚠ বিশেষ অবস্থা — ${esc(p.name)}</b><button class="x" data-act="close">×</button></div><div class="muted" style="font-size:12px;margin-bottom:6px">টিক দিলে ঝুঁকিপূর্ণ ওষুধ লেখার সময় সতর্কতা দেখাবে।</div>${PFL.map(([k,l])=>`<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" class="pf_c" data-k="${k}" style="width:auto" ${f[k]?'checked':''}> ${l}</label>`).join('')}<div class="row" style="margin-top:10px"><button class="btn pri" data-act="pfsave" data-pid="${p.id}">সংরক্ষণ</button><button class="btn" data-act="close">বন্ধ</button></div>`)};
+ACT.pfsave=b=>{const p=getPt(b.dataset.pid);p.flags={};document.querySelectorAll('.pf_c').forEach(c=>{if(c.checked)p.flags[c.dataset.k]=1});save();closeModal();if(V.rxId)openRx(V.rxId);else render()};
+function ptFlagLine(a){const p=getPt(a.pid)||{},f=p.flags||{},l=PFL.filter(x=>f[x[0]]).map(x=>x[1]);return l.length?`<div class="meta" style="color:var(--bad);font-weight:700;margin-top:4px">⚠ ${l.join(' · ')}</div>`:''}
+function pnoteLine(a){const p=getPt(a.pid)||{};return p.pnote?`<div class="meta" style="margin-top:4px;background:var(--accent-soft);padding:4px 8px;border-radius:8px">🔒 ${esc(p.pnote)}</div>`:''}
+
+/* গর্ভাবস্থা/কিডনি/লিভারে ঝুঁকিপূর্ণ ওষুধ সতর্কতা */
+const RISK={
+ preg:[['high',/warfarin|isotretinoin|acitretin|methotrexate|misoprostol|enalapril|lisinopril|ramipril|perindopril|captopril|losartan|telmisartan|valsartan|olmesartan|candesartan|irbesartan|atorvastatin|rosuvastatin|simvastatin|pravastatin|tetracycline|doxycycline|minocycline|valpro|finasteride|dutasteride|thalidomide|leflunomide|ribavirin|fluconazole/i,'গর্ভাবস্থায় সাধারণত নিষিদ্ধ/ক্ষতিকর'],
+  ['mod',/diclofenac|ibuprofen|naproxen|ketorolac|aceclofenac|etoricoxib|celecoxib|piroxicam|nimesulide|ciprofloxacin|levofloxacin|ofloxacin|moxifloxacin|gentamicin|amikacin|streptomycin|metronidazole|atenolol|spironolactone|phenytoin|carbamazepine|lithium|tramadol|codeine/i,'গর্ভাবস্থায় সতর্কতা — ঝুঁকি/উপকার বিবেচনা করুন']],
+ kid:[['high',/diclofenac|ibuprofen|naproxen|ketorolac|aceclofenac|etoricoxib|celecoxib|piroxicam|nimesulide|nitrofurantoin|gentamicin|amikacin|streptomycin|tetracycline|lithium/i,'কিডনি রোগে এড়িয়ে চলা ভালো (কিডনির ক্ষতি করতে পারে)'],
+  ['mod',/metformin|spironolactone|enalapril|lisinopril|ramipril|perindopril|captopril|losartan|telmisartan|valsartan|olmesartan|candesartan|irbesartan|gabapentin|pregabalin|colchicine|allopurinol|enoxaparin|ciprofloxacin|levofloxacin|cefuroxime|famotidine|ranitidine|digoxin|potassium/i,'কিডনি রোগে ডোজ কমাতে/যাচাই করতে হতে পারে']],
+ liv:[['high',/nimesulide|ketoconazole|methotrexate|amiodarone|isoniazid|valpro|leflunomide|flutamide/i,'লিভার রোগে ক্ষতিকর হতে পারে'],
+  ['mod',/paracetamol|acetaminophen|diclofenac|atorvastatin|rosuvastatin|simvastatin|ibuprofen|naproxen|azithromycin|amoxicillin\+?clav|co-?amoxiclav|rifampicin|tramadol|diazepam|alprazolam|clonazepam|morphine/i,'লিভার রোগে সতর্কতা — ডোজ/প্রয়োজন যাচাই করুন']]};
+const RKL={preg:'গর্ভবতী রোগী',kid:'কিডনি রোগী',liv:'লিভার রোগী'};
+function extraAlerts(meds,pt,out){const f=(pt&&pt.flags)||{};if(!f.preg&&!f.kid&&!f.liv)return;
+ meds.forEach((m,i)=>{const t=((m.generic||'')+' '+(m.brand||'')).toLowerCase();if(medCat&&['top','shampoo'].includes(medCat(m.form)))return;
+  Object.keys(f).forEach(k=>{if(!f[k]||!RISK[k])return;const hit=RISK[k].find(([s,re])=>re.test(t));if(hit)out.push({sev:hit[0],txt:`${RKL[k]}: ${plainName(m)} — ${hit[2]}`,idx:[i]})})})}
+
+/* ওষুধের আনুমানিক খরচ */
+function medQty(m){const d=String(m.dose||'').replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/½/g,'.5').replace(/¼/g,'.25');if(!/^\s*[\d.]+(\s*\+\s*[\d.]+){1,3}\s*$/.test(d))return 0;const per=d.split('+').reduce((s,x)=>s+(parseFloat(x)||0),0);const n=+m.n||0;let days=m.u==='দিন'?n:m.u==='সপ্তাহ'?n*7:m.u==='মাস'?n*30:m.u==='চলবে'?30:0;return Math.round(per*days)}
+function rxCost(a){let tot=0,known=0,miss=0;(fixRx(a.rx).meds||[]).forEach(m=>{const pr=+((S.prices||{})[pk(m)]||0),q=medQty(m);if(pr>0&&q>0){tot+=pr*q;known++}else miss++});return{tot,known,miss}}
+function costBox(a){const c=rxCost(a);if(!c.known&&!(fixRx(a.rx).meds||[]).length)return '';return `<div class="sec"><h4>💰 ওষুধের আনুমানিক খরচ</h4>${c.known?`<div style="font-size:20px;font-weight:800;margin:4px 0">৳${bn(c.tot)}</div>`:'<div class="muted">কোনো ওষুধের দাম/পরিমাণ হিসাব করা যায়নি।</div>'}${c.miss&&c.known?`<div class="muted" style="font-size:12px">${bn(c.miss)}টি ওষুধ বাদ (দাম বা ডোজ "১+০+১" ধাঁচে নেই)</div>`:''}<div class="muted" style="font-size:12px">দাম প্রতি পিস/ট্যাবলেটের — "ওষুধ" ট্যাবে দাম বসান। চলবে = ৩০ দিন ধরা।</div><label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" data-in="rxcost" style="width:auto" ${S.settings.rxcost?'checked':''}> প্রিন্টে খরচ দেখান</label></div>`}
+INP.rxcost=e=>{S.settings.rxcost=e.target.checked;save()};
+
+/* ইংরেজি/বাংলা প্রেসক্রিপশন */
+const L_EN=[[/খাবারের পরে|খাবার পরে/g,'After meal'],[/খাবারের আগে|খাবার আগে/g,'Before meal'],[/খালি পেটে/g,'Empty stomach'],[/ঘুমানোর আগে/g,'At bedtime'],[/(\d+(?:\.\d+)?)\s*দিন/g,'$1 days'],[/(\d+(?:\.\d+)?)\s*সপ্তাহ/g,'$1 weeks'],[/(\d+(?:\.\d+)?)\s*মাস/g,'$1 months'],[/চলবে/g,'Continue'],[/ওষুধ যোগ করা হয়নি/g,'No medicine added'],[/বয়স \/ ওজন/g,'Age / Weight'],[/বছর/g,'yrs'],[/কেজি/g,'kg']];
+const L_EX={'নাম':'Name','বয়স':'Age','লিঙ্গ':'Sex','মোবাইল':'Mobile','ওজন':'Weight','উচ্চতা':'Height','তারিখ':'Date','আইডি':'ID'};
+const L_BN=[['Chief Complaints','প্রধান সমস্যা'],['On Examination','পরীক্ষায় প্রাপ্ত'],['Past History','পূর্ব ইতিহাস'],['Drug History','ওষুধের ইতিহাস'],['Investigations','পরীক্ষা-নিরীক্ষা'],['Investigation','পরীক্ষা-নিরীক্ষা'],['Diagnosis','রোগনির্ণয়'],['Treatment Plan','চিকিৎসা পরিকল্পনা'],['Operation Notes','অপারেশন নোট'],['Next Plans','পরবর্তী পরিকল্পনা'],['Hospitalizations','হাসপাতালে ভর্তি'],['Advices','পরামর্শ'],['Advice','পরামর্শ'],['Follow up','ফলো-আপ'],['Follow-up','ফলো-আপ']];
+function rxLang(h){const m=S.settings.rxlang;if(m!=='en'&&m!=='bn')return h;return h.split(/(<[^>]+>)/).map(t=>{if(t[0]==='<'||!t.trim())return t;let x=t;
+ if(m==='en'){x=x.replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));const k=x.trim();if(L_EX[k])return x.replace(k,L_EX[k]);x=x.replace(/(নাম|বয়স|লিঙ্গ|তারিখ|ওজন|আইডি|মোবাইল)(\s*:)/g,(m,a,b)=>L_EX[a]+b);L_EN.forEach(([re,r])=>{x=x.replace(re,r)})}
+ else L_BN.forEach(([a,b])=>{x=x.split(a).join(b)});return x}).join('')}
+(function(){const f=window.rxHTML;if(typeof f!=='function')return;window.rxHTML=function(a,...r){let h=f.call(this,a,...r);
+ if(S.settings.rxcost&&a&&a.rx){const c=rxCost(a);if(c.known){const i=h.lastIndexOf('</div>');h=h.slice(0,i)+`<div style="font-size:.82em;margin:4px 8px">আনুমানিক ওষুধ খরচ: ৳${bn(c.tot)}</div>`+h.slice(i)}}
+ return rxLang(h)}})();
+const rxLangSel=()=>`<select data-in="rxlang" style="width:auto"><option value="" ${!S.settings.rxlang?'selected':''}>ভাষা: মিশ্র</option><option value="en" ${S.settings.rxlang==='en'?'selected':''}>ভাষা: ইংরেজি</option><option value="bn" ${S.settings.rxlang==='bn'?'selected':''}>ভাষা: বাংলা</option></select>`;
+INP.rxlang=e=>{S.settings.rxlang=e.target.value;save()};
+
+/* ওষুধ সেবনের কার্ড */
+DOCX.mcard=function(a){const r=fixRx(a.rx),s=S.settings,fd=(typeof fuDate==='function')?fuDate(a):'';
+ const cell=v=>v?`<td style="text-align:center;font-size:1.25em;font-weight:800;color:#0f766e">${bn(v)}</td>`:`<td style="text-align:center;color:#bbb">—</td>`;
+ const rows=r.meds.map((m,i)=>{const d=String(m.dose||'').replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)),p=/^\s*[\d.½¼\/]+(\s*\+\s*[\d.½¼\/]+){1,3}\s*$/.test(d)?d.split('+').map(x=>x.trim()):null,z=v=>v&&parseFloat(v)!==0&&v!=='0'?v:'';
+  const t=p?`${cell(z(p[0]))}${cell(z(p[1]))}${cell(z(p[p.length-1]))}`:`<td colspan="3" style="text-align:center">${esc(bn(m.dose||''))}</td>`;
+  return `<tr><td style="padding:6px 4px"><b>${bn(i+1)}. ${esc(fAbbr(m.form))} ${esc(m.brand)}</b> ${esc(m.strength||'')}<div style="font-size:.8em;color:#555">${esc(m.timing||'')}${durText(m)?' · '+esc(durText(m)):''}${m.note?' · '+esc(m.note):''}</div></td>${t}</tr>`}).join('');
+ return docPage(a,'ওষুধ সেবনের নিয়ম',`<table style="width:100%;border-collapse:collapse" class="vct"><thead><tr><th style="text-align:left">ওষুধ</th><th>☀ সকাল</th><th>🌤 দুপুর</th><th>🌙 রাত</th></tr></thead><tbody>${rows||'<tr><td colspan="4">কোনো ওষুধ নেই</td></tr>'}</tbody></table>
+ <div class="docp" style="margin-top:10px;font-size:.92em">• ওষুধ নিয়মিত ও সময়মতো খাবেন।<br>• কোর্স শেষ না হওয়া পর্যন্ত নিজে থেকে বন্ধ করবেন না।<br>• কোনো সমস্যা হলে সঙ্গে সঙ্গে যোগাযোগ করুন।${fd?`<br>• <b>পরবর্তী সাক্ষাৎ: ${bn(fmtD(fd))}</b>`:''}${s.phone?`<br>• যোগাযোগ: ${esc(s.phone)}`:''}</div>`)};
+ACT.mcard=b=>{const a=getAppt(b.dataset.id);showDoc(a,'mcard','ওষুধ_কার্ড')};
+
+/* আয় ও রোগীর গ্রাফ */
+function barsHTML(vals,labels,fmt,col){const mx=Math.max(1,...vals);return `<div style="display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:6px">${vals.map((v,i)=>`<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span style="font-size:9px;color:var(--muted)">${v?fmt(v):''}</span><div style="width:100%;height:${Math.max(v?4:1,Math.round(v/mx*80))}px;background:${col||'var(--grad)'};border-radius:5px 5px 2px 2px"></div></div>`).join('')}</div><div style="display:flex;gap:3px">${labels.map(l=>`<span style="flex:1;min-width:0;text-align:center;font-size:9px;color:var(--muted)">${l}</span>`).join('')}</div>`}
+function chartsHTML(){const t=todayISO(),done=S.appts.filter(a=>a.status!=='cancel'&&a.status!=='absent'),days=[],mons=[];
+ for(let i=13;i>=0;i--){const d=addDays(t,-i),l=done.filter(a=>a.date===d);days.push({l:bn(+d.slice(8)),pt:l.length,rev:l.filter(a=>a.paid).reduce((s,a)=>s+net(a),0)})}
+ const m0=new Date(t.slice(0,7)+'-01T00:00:00');for(let i=5;i>=0;i--){const d=new Date(m0.getFullYear(),m0.getMonth()-i,1),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),l=done.filter(a=>a.date.slice(0,7)===k);mons.push({l:MONS[d.getMonth()],pt:l.length,rev:l.filter(a=>a.paid).reduce((s,a)=>s+net(a),0)})}
+ const cut=addDays(t,-90),dx={};done.filter(a=>a.date>=cut).forEach(a=>(a.rx&&a.rx.dx||[]).forEach(x=>{const k=(x.t||'').trim();if(k)dx[k]=(dx[k]||0)+1}));const top=Object.entries(dx).sort((a,b)=>b[1]-a[1]).slice(0,6),tm=top.length?top[0][1]:1;
+ const ty={};done.filter(a=>a.date>=cut).forEach(a=>{ty[a.type]=(ty[a.type]||0)+1});
+ const k=x=>x>=1000?(Math.round(x/100)/10)+'k':x;
+ return `<div class="lbl">গত ১৪ দিনের আয় (৳)</div>${barsHTML(days.map(x=>x.rev),days.map(x=>x.l),k,'linear-gradient(#22c55e,#0e7490)')}
+ <div class="lbl">গত ১৪ দিনের রোগী সংখ্যা</div>${barsHTML(days.map(x=>x.pt),days.map(x=>x.l),bn)}
+ <div class="lbl">গত ৬ মাসের আয় (৳)</div>${barsHTML(mons.map(x=>x.rev),mons.map(x=>x.l),k,'linear-gradient(#f59e0b,#ea580c)')}
+ <div class="lbl">গত ৯০ দিনে সবচেয়ে বেশি রোগ</div>${top.length?top.map(([n,c])=>`<div style="margin:5px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(n)}</span><b>${bn(c)}</b></div><div style="height:9px;background:var(--bg);border-radius:6px"><div style="height:100%;width:${Math.round(c/tm*100)}%;background:var(--grad);border-radius:6px"></div></div></div>`).join(''):'<div class="muted">রোগনির্ণয় লেখা ভিজিট নেই।</div>'}
+ <div class="lbl">রোগীর ধরন (৯০ দিন)</div><div class="chips">${Object.entries(ty).map(([n,c])=>`<span class="chip">${esc(n)}: ${bn(c)}</span>`).join('')||'<span class="muted">তথ্য নেই</span>'}</div>
+ <div class="muted" style="margin-top:10px;font-size:13px">⏱ গড় দেখার সময়: প্রায় ${bn(avgMin())} মিনিট/রোগী</div>`}
+const MONS=['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+ACT.charts=()=>modal(`<div class="mh"><b>📊 আয় ও রোগীর গ্রাফ</b><button class="x" data-act="close">×</button></div>${chartsHTML()}`);
+TOOLS_EXTRA+=`<button class="tool" data-act="charts"><span>📊</span>আয় ও রোগীর গ্রাফ<small>দিন/মাস, সেরা রোগ</small></button>`;
+
+
+/* ===== patch25: ইফেক্ট ও কাস্টমাইজেশন ===== */
+const FXD={tr:'slide',tap:'ripple',sp:'1',stag:1,cnt:1,ok:1,conf:1,deco:1,aur:0,hap:0,th:'teal',rad:'1',den:0,big:0,qa:1,st:1,lbl:1};
+const FXT={teal:['#0ea5a4','#2563eb','#0f766e','#0e7490'],green:['#22c55e','#15803d','#166534','#16a34a'],purple:['#8b5cf6','#6d28d9','#5b21b6','#7c3aed'],orange:['#f59e0b','#ea580c','#b45309','#d97706'],rose:['#f43f5e','#be185d','#9f1239','#e11d48'],indigo:['#6366f1','#1d4ed8','#3730a3','#4338ca'],slate:['#64748b','#0f172a','#1e293b','#334155']};
+const FXN={teal:'টিল-নীল',green:'সবুজ',purple:'বেগুনি',orange:'কমলা',rose:'গোলাপি',indigo:'ইন্ডিগো',slate:'ধূসর'};
+const FXP={calm:{tr:'fade',tap:'none',stag:0,cnt:0,ok:0,conf:0,deco:0,aur:0},def:{tr:'slide',tap:'ripple',stag:1,cnt:1,ok:1,conf:1,deco:1,aur:0},fancy:{tr:'flip',tap:'glow',stag:1,cnt:1,ok:1,conf:1,deco:1,aur:1},off:{tr:'none',tap:'none',stag:0,cnt:0,ok:0,conf:0,deco:0,aur:0}};
+const fxv=k=>{const f=S.settings.fx||{};return f[k]===undefined?FXD[k]:f[k]};
+function fxOn(){return fxv('tr')!=='none'||fxv('tap')!=='none'||fxv('stag')||fxv('deco')||fxv('aur')}
+function applyFx(){const b=document.body,c=[...b.classList].filter(x=>/^(fx-|rad-)/.test(x)||['dense','bigbtn','hide-qa','hide-st','nav-nolbl'].includes(x));c.forEach(x=>{if(x!=='fx-')b.classList.remove(x)});
+ const on=fxOn();if(on)b.classList.add('fx-on');b.classList.add('fx-t-'+fxv('tr'),'fx-tap-'+fxv('tap'));if(fxv('stag'))b.classList.add('fx-stag');if(fxv('aur'))b.classList.add('fx-aur');
+ if(fxv('rad')==='0')b.classList.add('rad-0');if(fxv('rad')==='2')b.classList.add('rad-2');if(fxv('den'))b.classList.add('dense');if(fxv('big'))b.classList.add('bigbtn');if(!fxv('qa'))b.classList.add('hide-qa');if(!fxv('st'))b.classList.add('hide-st');if(!fxv('lbl'))b.classList.add('nav-nolbl');
+ b.style.setProperty('--fxd',{'0.6':.6,'1':1,'1.6':1.6}[fxv('sp')]||1);
+ const t=FXT[fxv('th')]||FXT.teal;b.style.setProperty('--grad',`linear-gradient(145deg,${t[0]},${t[1]})`);b.style.setProperty('--hg',`linear-gradient(160deg,${t[2]},${t[3]} 60%,${t[1]})`);b.style.setProperty('--accent',t[2]);b.style.setProperty('--c1',t[2]);b.style.setProperty('--c2',t[1]);b.style.setProperty('--c3',t[0]);
+ b.classList.add('fx-rm');if(!window.matchMedia||!matchMedia('(prefers-reduced-motion:reduce)').matches)b.classList.remove('fx-rm')}
+const TABORD=['appt','pat','acc','med','fu','tools','set','about'];let _lt=null,_lti=0;
+function fxCount(){if(!fxv('cnt'))return;document.querySelectorAll('.hero .st b').forEach(el=>{const t=el.textContent,m=t.match(/[০-৯0-9]+/);if(!m)return;const n=+m[0].replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));if(!n)return;const pre=t.slice(0,m.index),d=600*(+({'0.6':.6,'1':1,'1.6':1.6}[fxv('sp')])||1),t0=performance.now();(function f(now){const k=Math.min(1,(now-t0)/d),v=Math.round(n*(1-Math.pow(1-k,3)));el.textContent=pre+bn(v);if(k<1)requestAnimationFrame(f)})(t0)})}
+function fxDeco(){const h=document.querySelector('.hero');if(!h)return;const hr=new Date().getHours(),g=hr<5?'🌙 শুভ রাত্রি':hr<12?'🌅 শুভ সকাল':hr<16?'☀️ শুভ দুপুর':hr<18?'🌇 শুভ বিকাল':hr<20?'🌆 শুভ সন্ধ্যা':'🌙 শুভ রাত্রি';const d=h.querySelector('.dt');if(d&&!h.querySelector('.gr')){const e=document.createElement('span');e.className='gr';e.textContent=g;d.parentNode.insertBefore(e,d)}
+ if(fxv('deco')&&!h.querySelector('.ecg'))h.insertAdjacentHTML('afterbegin','<svg class="ecg" viewBox="0 0 480 40" preserveAspectRatio="none"><path d="M0 22H70l8-4 6 4h34l8-16 10 32 8-16h30l10-8 8 8h60l8-4 6 4h40l8-16 10 32 8-16h60"/></svg>')}
+(function(){const r0=window.render;if(typeof r0!=='function')return;window.render=function(){const t=V.tab,ch=_lt!==t,first=_lt===null;r0.apply(this,arguments);try{
+  if(fxOn()){const m=document.getElementById('main'),nt=document.getElementById('tabs');if(ch){const ni=TABORD.indexOf(t);m.style.setProperty('--dx',(ni>=_lti?'':'-')+'26px');_lti=ni;m.classList.remove('pg-in');void m.offsetWidth;m.classList.add('pg-in');
+    m.querySelectorAll('.card,.tli,.qa>button,.menug button,.tool').forEach((e,i)=>e.style.setProperty('--i',Math.min(i,12)));setTimeout(()=>m.classList.remove('pg-in'),1100);
+    nt.classList.add('tabs-pop');setTimeout(()=>nt.classList.remove('tabs-pop'),700);if(t==='appt')fxCount();}
+   else if(first&&t==='appt')fxCount();}
+  if(t==='appt')fxDeco();}catch(e){}_lt=t}})();
+/* ট্যাপ ইফেক্ট */
+document.addEventListener('pointerdown',e=>{try{const el=e.target.closest&&e.target.closest('button,.tool');if(!el)return;if(fxv('hap')&&navigator.vibrate)navigator.vibrate(8);if(fxv('tap')!=='ripple'||!document.body.classList.contains('fx-on'))return;const r=el.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.left=(e.clientX-r.left)+'px';s.style.top=(e.clientY-r.top)+'px';el.appendChild(s);setTimeout(()=>s.remove(),700)}catch(x){}},true);
+/* সফলতার টিক + কনফেটি */
+function fxTickShow(msg){if(!fxv('ok'))return;const d=document.createElement('div');d.className='fxok';d.innerHTML=`<div><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="30"/><path d="M20 36l11 11 20-24"/></svg><b>${msg||'সংরক্ষিত'}</b></div>`;document.body.appendChild(d);setTimeout(()=>{d.style.transition='opacity .25s';d.style.opacity=0;setTimeout(()=>d.remove(),260)},850)}
+function fxConfetti(){if(!fxv('conf'))return;const cs=['#f43f5e','#f59e0b','#22c55e','#3b82f6','#8b5cf6','#14b8a6'];for(let i=0;i<46;i++){const e=document.createElement('i');e.className='conf';e.style.left=Math.random()*100+'vw';e.style.background=cs[i%cs.length];e.style.setProperty('--cx',(Math.random()*160-80)+'px');e.style.setProperty('--cr',(Math.random()*900-450)+'deg');e.style.animationDelay=Math.random()*.5+'s';e.style.animationDuration=(1.6+Math.random()*1.2)+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}}
+(function(){const o=ACT.savedone;ACT.savedone=function(b){const a=getAppt(b.dataset.id);o.call(this,b);try{fxTickShow('সংরক্ষিত — দেখা শেষ');const l=S.appts.filter(x=>x.date===a.date&&(x.ch||0)===(a.ch||0));if(l.length>=2&&!l.some(x=>x.status==='appointed'||x.status==='in'))setTimeout(fxConfetti,500)}catch(e){}}})();
+/* কাস্টমাইজ মডাল */
+const FXS=[['tr','পাতা বদলের ইফেক্ট',[['none','বন্ধ'],['fade','ফেড'],['slide','স্লাইড'],['zoom','জুম'],['flip','ফ্লিপ']]],['tap','ট্যাপ ইফেক্ট',[['none','বন্ধ'],['ripple','ঢেউ'],['press','চাপ'],['glow','গ্লো']]],['sp','গতি',[['0.6','দ্রুত'],['1','স্বাভাবিক'],['1.6','ধীর']]],['rad','কোণার ধরন',[['0','কোনাকুনি'],['1','স্বাভাবিক'],['2','অতি গোল']]]];
+const FXB=[['stag','কার্ড একে একে ভেসে আসা'],['cnt','হোমে সংখ্যা গণনা অ্যানিমেশন'],['ok','সংরক্ষণে ✔ টিক অ্যানিমেশন'],['conf','দিনের শেষ রোগী হলে কনফেটি 🎉'],['deco','হোমে হার্টবিট লাইন ও শুভেচ্ছা'],['aur','চলমান গ্র্যাডিয়েন্ট হেডার'],['hap','ট্যাপে হালকা কম্পন'],['den','কম্প্যাক্ট (ঘন) ভিউ'],['big','বড় বাটন মোড'],['qa','হোমে ৩টি কুইক বাটন'],['st','হোমে সারাংশ (মোট/দেখা...)'],['lbl','নিচের মেনুতে লেখা']];
+function fxHTML(){return `<div class="mh"><b>🎨 ইফেক্ট ও কাস্টমাইজ</b><button class="x" data-act="close">×</button></div>
+ <div class="lbl">রেডিমেড সেট</div><div class="fxg">${[['calm','😌 শান্ত'],['def','⭐ ডিফল্ট'],['fancy','✨ ঝলমলে'],['off','⛔ সব বন্ধ']].map(([k,l])=>`<button class="chip" data-act="fxpreset" data-v="${k}">${l}</button>`).join('')}</div>
+ <div class="lbl">রঙের থিম</div><div class="fxg">${Object.keys(FXT).map(k=>`<button class="sw ${fxv('th')===k?'on':''}" style="background:linear-gradient(145deg,${FXT[k][0]},${FXT[k][1]})" title="${FXN[k]}" data-act="fxpick" data-k="th" data-v="${k}"></button>`).join('')}</div>
+ ${FXS.map(([k,t,o])=>`<div class="lbl">${t}</div><div class="fxg">${o.map(([v,l])=>`<button class="chip ${String(fxv(k))===v?'on':''}" data-act="fxpick" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`).join('')}
+ <div class="lbl">অন/অফ</div>${FXB.map(([k,l])=>`<label class="row" style="gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)"><input type="checkbox" style="width:auto" data-in="fxb" data-k="${k}" ${fxv(k)?'checked':''}> <span>${l}</span></label>`).join('')}
+ <div class="row" style="margin-top:12px"><button class="btn pri" data-act="fxdemo">▶ ইফেক্ট দেখুন</button><button class="btn" data-act="fxreset">রিসেট</button></div>`}
+function fxReopen(){const sh=document.querySelector('#modal .sheet'),y=sh?sh.scrollTop:0,mo=document.getElementById('modal');const had=document.body.classList.contains('fx-on');document.body.classList.remove('fx-on');modal(fxHTML());if(had)document.body.classList.add('fx-on');const n=document.querySelector('#modal .sheet');if(n)n.scrollTop=y;mo.scrollTop=mo.scrollTop}
+function fxSet(k,v){S.settings.fx=S.settings.fx||{};S.settings.fx[k]=v;save();applyFx()}
+ACT.fxopen=()=>modal(fxHTML());
+ACT.fxpick=b=>{fxSet(b.dataset.k,b.dataset.v);fxReopen()};
+ACT.fxpreset=b=>{S.settings.fx=Object.assign({},S.settings.fx||{},FXP[b.dataset.v]);save();applyFx();fxReopen()};
+ACT.fxreset=()=>{S.settings.fx={};save();applyFx();fxReopen()};
+ACT.fxdemo=()=>{fxTickShow('ইফেক্ট ঠিক আছে!');setTimeout(fxConfetti,300)};
+INP.fxb=e=>{fxSet(e.target.dataset.k,e.target.checked?1:0)};
+function fxCard(){return `<div class="card"><h3>🎨 ইফেক্ট ও কাস্টমাইজ</h3><p class="muted" style="margin-top:0">পাতা বদলের ইফেক্ট, ট্যাপ ইফেক্ট, রঙের থিম, গতি, কোণার ধরন ও আরও অনেক কিছু নিজের পছন্দমতো বদলান।</p><button class="btn pri" data-act="fxopen">কাস্টমাইজ খুলুন</button></div>`}
+applyFx();try{if(V.tab==='appt'){fxDeco();fxCount();_lt='appt'}}catch(e){}
+
 /* ===== patch22: home redesign ===== */
 function dateBn(iso){const WKD=['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'],MON=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];;const d=new Date(iso+'T00:00:00');return WKD[d.getDay()]+', '+bn(d.getDate())+' '+MON[d.getMonth()]}
 function vAppt(){
@@ -2271,7 +2490,7 @@ function vAppt(){
     <div class="nm">${esc(a.name)}<span class="pill" style="background:rgba(255,255,255,.25);color:#fff;border:0;margin-left:6px">${esc(a.type)}</span>${a.tele?'<span class="pill" style="background:rgba(255,255,255,.25);color:#fff;border:0;margin-left:4px">📞 টেলি</span>':''}</div>
     <div class="mt">${ageText(a)} · ${a.gender==='Male'?'পুরুষ':a.gender==='Female'?'মহিলা':'অন্যান্য'}${a.phone?' · '+esc(a.phone):''} · আইডি ${bn(a.pid)}</div>
     <button class="big" data-act="rx" data-id="${a.id}">প্রেসক্রিপশন লিখুন →</button>
-    <div class="sm2"><button data-act="fee" data-id="${a.id}">${a.paid?'ফি ✓ ৳'+bn(net(a)):'ফি নিন ৳'+bn(net(a))}</button><button data-act="disc" data-id="${a.id}">ছাড়</button><button data-act="remind" data-id="${a.id}">💬</button><button data-act="refer" data-id="${a.id}">📨 রেফার</button><button data-act="token" data-id="${a.id}">টোকেন</button><button data-act="edit" data-id="${a.id}">এডিট</button></div></div>`;
+    <div class="sm2"><button data-act="fee" data-id="${a.id}">${a.paid?'ফি ✓ ৳'+bn(net(a)):'ফি নিন ৳'+bn(net(a))}</button><button data-act="disc" data-id="${a.id}">ছাড়</button><button data-act="remind" data-id="${a.id}">💬</button><button data-act="refer" data-id="${a.id}">📨 রেফার</button><button data-act="token" data-id="${a.id}">টোকেন</button><button data-act="receipt" data-id="${a.id}">🧾 রশিদ</button><button data-act="waitmsg" data-id="${a.id}">⏱ অপেক্ষা</button><button data-act="edit" data-id="${a.id}">এডিট</button></div></div>`;
   const items=f.map(a=>`<div class="tli ${a.status==='done'?'d':foc&&foc.id===a.id?'f':''}">${foc&&foc.id===a.id?fcard(a):apptCard(a)}</div>`).join('');
   return `${S.sample?`<div class="card" style="border-color:var(--warn)"><b>নমুনা ডেটা দেখানো হচ্ছে।</b> <span class="muted">নিজের কাজ শুরুর আগে "সেটিংস" থেকে নমুনা ডেটা মুছে ফেলুন।</span></div>`:''}
   <div class="hero"><div class="h1"><div><div class="dt">${dateBn(V.date)}</div><div class="dn">${esc(S.settings.doctor||'ডাক্তার')}</div><div class="chm">${esc(S.settings.chamber||'')}</div></div>
@@ -2289,7 +2508,7 @@ function vAppt(){
 }
 ACT.menu=()=>modal(`<div class="mh"><b>মেনু</b><button class="x" data-act="close">×</button></div><div class="menug">
   <button data-act="menutab" data-v="fu"><span class="ic">🔔</span>ফলো-আপ</button><button data-act="menutab" data-v="tools"><span class="ic">🧰</span>টুলস</button>
-  <button data-act="menutab" data-v="set"><span class="ic">⚙️</span>সেটিংস</button><button data-act="menutab" data-v="about"><span class="ic">👤</span>আমার সম্পর্কে</button></div>`);
+  <button data-act="menutab" data-v="set"><span class="ic">⚙️</span>সেটিংস</button><button data-act="menutab" data-v="about"><span class="ic">👤</span>আমার সম্পর্কে</button><button data-act="fxopen"><span class="ic">🎨</span>ইফেক্ট ও কাস্টমাইজ</button></div>`);
 ACT.menutab=b=>{closeModal();V.tab=b.dataset.v;render();if(V.tab==='set')try{pwaCheck()}catch(e){}};
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 </script>
