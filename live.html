@@ -1,0 +1,13 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>এখন কত নম্বর চলছে</title>
+<style>body{font-family:system-ui,'Noto Sans Bengali',sans-serif;background:#0f172a;color:#fff;margin:0;padding:18px;text-align:center}.n{font-size:110px;font-weight:800;line-height:1;margin:18px 0 4px;color:#5eead4}.c{max-width:380px;margin:auto}input{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:0;font-size:18px;text-align:center}.m{margin-top:12px;font-size:18px;min-height:26px}.s{font-size:13px;opacity:.7;margin-top:14px}</style></head><body><div class="c"><div id="dn" style="font-size:18px;opacity:.85"></div><div style="margin-top:12px">এখন চলছে সিরিয়াল</div><div class="n" id="n">–</div><div id="w" style="opacity:.8"></div>
+<div style="margin-top:20px"><input id="my" inputmode="numeric" placeholder="আপনার সিরিয়াল নম্বর লিখুন"></div><div class="m" id="m"></div><div class="s" id="s">লোড হচ্ছে…</div></div>
+<script src="firebase-config.js"></script><script>
+const q=new URLSearchParams(location.search),uid=q.get('d')||'';document.getElementById('dn').textContent=q.get('n')||'';
+const bn=x=>String(x).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]),en=x=>String(x).replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));let cur=0;
+function show(){const my=parseInt(en(document.getElementById('my').value),10),m=document.getElementById('m');if(!my){m.textContent='';return}if(my<=cur)m.textContent=my===cur?'এখন আপনার পালা!':'আপনার পালা শেষ হয়েছে';else m.textContent='আপনার আগে আছেন '+bn(my-cur-1)+' জন'}
+document.getElementById('my').oninput=show;
+async function load(){const s=document.getElementById('s');if(!/^[A-Za-z0-9]{10,40}$/.test(uid)){s.textContent='লিংকটি ঠিক নেই।';return}
+try{const r=await fetch('https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/live/'+uid+'?key='+FB.apiKey);if(!r.ok){s.textContent='এখনো শুরু হয়নি।';return}const j=await r.json(),f=j.fields||{},d=(f.d||{}).stringValue||'',t=new Date(),td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+if(d!==td){document.getElementById('n').textContent='–';document.getElementById('w').textContent='আজ এখনো শুরু হয়নি';s.textContent='';return}cur=parseInt((f.n||{}).integerValue||'0',10);document.getElementById('n').textContent=cur?bn(cur):'–';document.getElementById('w').textContent='অপেক্ষায় আছেন '+bn((f.w||{}).integerValue||0)+' জন';s.textContent='প্রতি ১৫ সেকেন্ডে নিজে থেকে নতুন হয়';show()}catch(e){s.textContent='ইন্টারনেট সংযোগ নেই।'}}
+load();setInterval(load,15000);
+</script></body></html>
